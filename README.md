@@ -11,6 +11,16 @@ A single-rotor helicopter that flies **without a swashplate**: roll and pitch co
   <img src="images/heli_rear.webp" alt="Rear three-quarter view" width="45%">
 </p>
 
+## 🎥 Hover flight
+
+<p align="center">
+  <a href="images/hover_flight.mp4">
+    <img src="images/hover_flight.gif" alt="Swashplateless helicopter hovering indoors" width="70%">
+  </a>
+  <br>
+  <em>Indoor hover with only two actuators (preview at 2× speed). <a href="images/hover_flight.mp4">Watch the full 1-minute flight ▶</a></em>
+</p>
+
 Conventional helicopters get cyclic blade pitch from a swashplate driven by three or more servos. That makes the rotor head complex, fragile and hard to build at small scale. Here, the main motor's torque is **modulated once per revolution**, synchronised to the rotor angle read by a magnetic encoder. Two **passive hinges skewed at 45°** turn the resulting blade lead-lag motion into cyclic pitch. The whole vehicle hovers stably with just **two actuators**: the main motor and the tail motor.
 
 ## How it works
