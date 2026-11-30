@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# Old zipped copies of folders that are already in the repo
+*.zip
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

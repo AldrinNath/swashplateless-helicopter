@@ -1,0 +1,410 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rotorcraft hover efficiency</title><style>
+@page { size: A4; margin: 15mm 16mm 16mm 16mm;
+  @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt "Segoe UI", sans-serif; color: #718096; } }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html { font-size: 10pt; }
+body { font-family: Cambria, Georgia, serif; font-size: 10pt; line-height: 1.40; color: #1a202c; margin: 0; }
+h1 { font-family: "Segoe UI Semibold", "Segoe UI", sans-serif; font-weight: 600; font-size: 19pt; line-height: 1.15;
+     color: #1a365d; margin: 0 0 4pt 0; }
+.sub { font-family: "Segoe UI", sans-serif; font-size: 10.5pt; color: #2c5282; margin: 0 0 6pt 0; line-height: 1.3; }
+.meta { font-family: "Segoe UI", sans-serif; font-size: 8pt; color: #718096; margin-bottom: 10pt;
+        border-bottom: 1px solid #cbd5e0; padding-bottom: 6pt; }
+h2 { font-family: "Segoe UI Semibold", "Segoe UI", sans-serif; font-weight: 600; font-size: 12.5pt; color: #1a365d;
+     margin: 15pt 0 5pt 0; padding-bottom: 2pt; border-bottom: 1px solid #cbd5e0; break-after: avoid; }
+h3 { font-family: "Segoe UI Semibold", "Segoe UI", sans-serif; font-weight: 600; font-size: 10.3pt; color: #2a4365;
+     margin: 10pt 0 3pt 0; break-after: avoid; }
+p { margin: 0 0 6pt 0; text-align: justify; hyphens: auto; }
+ul, ol { margin: 2pt 0 6pt 0; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+.summary { background: #f0f5fb; border-left: 3pt solid #2b6cb0; padding: 7pt 11pt 4pt 11pt; margin: 4pt 0 8pt 0; }
+.summary h3 { margin-top: 2pt; }
+.summary ol { padding-left: 14pt; }
+.summary li { margin: 3pt 0; }
+.note { background: #fffaf0; border-left: 3pt solid #dd6b20; padding: 6pt 10pt; margin: 6pt 0; font-size: 9.4pt; }
+.eq { position: relative; text-align: center; margin: 5pt 0 7pt 0; break-inside: avoid; }
+.eq img { vertical-align: middle; }
+.eq .num { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 9.5pt; color: #2d3748; }
+figure { margin: 8pt 0 9pt 0; break-inside: avoid; text-align: center; }
+figure img { display: block; margin: 0 auto 3pt auto; }
+figcaption { font-size: 8.6pt; line-height: 1.32; color: #2d3748; text-align: left; }
+table { border-collapse: collapse; width: 100%; font-size: 8.4pt; line-height: 1.25; margin: 4pt 0 3pt 0;
+        break-inside: avoid; font-family: "Segoe UI", sans-serif; }
+thead th { border-top: 1.2pt solid #2d3748; border-bottom: 0.8pt solid #2d3748; padding: 3pt 4pt; text-align: left;
+           font-weight: 600; color: #1a202c; background: #f7fafc; vertical-align: bottom; }
+tbody td { padding: 2.2pt 4pt; border-bottom: 0.5pt solid #e2e8f0; vertical-align: top; }
+tbody tr:last-child td { border-bottom: 1.2pt solid #2d3748; }
+table.num td:not(:first-child), table.num th:not(:first-child) { text-align: right; }
+.tcap { font-size: 8.6pt; color: #2d3748; margin: 6pt 0 2pt 0; break-after: avoid; }
+.tnote { font-size: 8pt; color: #4a5568; margin: 0 0 8pt 0; }
+.good { color: #276749; font-weight: 600; }
+.bad { color: #9b2c2c; font-weight: 600; }
+.mid { color: #975a16; font-weight: 600; }
+.pb { break-before: page; }
+.refs li { font-size: 8.8pt; margin: 2pt 0; }
+.small { font-size: 8.8pt; }
+sub, sup { font-size: 70%; line-height: 0; }
+</style></head><body>
+<h1>Which rotorcraft hovers most efficiently?</h1>
+<div class="sub">Helicopter, coaxial bicopter and multirotor compared with first-order physics &mdash;
+and when a swashplate or a swashplateless rotor is the better choice</div>
+<div class="meta">Technical note &middot; 20 November 2026 &middot;
+Reference vehicle: 610 g all-up mass, 431 mm rotor, hover at 3100 rpm &middot;
+Every number is computed by <i>model.py</i> (inputs in Appendix A)</div>
+
+<div class="summary">
+<h3>Question</h3>
+<p>For missions that are mostly hover (little agility), is a helicopter-type vehicle more efficient than a multirotor
+("drone") of comparable size? And when should the cyclic pitch come from a swashplate, and when from a swashplateless
+(torque-modulated) rotor?</p>
+<h3>Answer in six points</h3>
+<ol>
+<li><b>Hover power is set by the area of air the vehicle pushes</b> &mdash; its rotor disk area, which plays the role of
+a wing's span: <i>P</i> = <i>T</i><sup>3/2</sup>/(FM&radic;(2&rho;<i>A</i>)). Halving the disk loading
+<i>T</i>/<i>A</i> cuts the power by &radic;2 (Eq. 5).</li>
+<li><b>Same disk area</b> (0.146 m&sup2;): the ideal power is identical for one or many rotors. With real losses
+the single-rotor helicopter and a 4&nbsp;&times;&nbsp;8.5&Prime; quadcopter tie (62.5 W vs 67.0 W;
+−7 … +4 % over the sensitivity cases): the tail rotor (9 %) uses up the advantage of one large
+rotor. The <b>coaxial bicopter</b>, with the same blades on both rotors and no tail rotor, needs
+14&ndash;24 % less power than the quad (52.8 W).</li>
+<li><b>Same overall size</b> (431 mm circle): a quadcopter's propellers fill only 69 % of the circle, a coaxial
+bicopter 100 %. The bicopter needs <b>29&ndash;36 % less power</b>
+(52.8 W vs 80.5 W): about 52 % longer hover on the same battery.</li>
+<li><b>Multirotors cannot just use bigger rotors.</b> They steer by changing rotor speed, and the speed-response time grows
+as <i>R</i>&sup2;/&radic;<i>T</i> (Eq. 10). Helicopters and bicopters steer with blade pitch, so they can keep one large,
+slow, efficient rotor. Hover-dominated tasks therefore favour helicopter-type layouts, and agile tasks favour multirotors.</li>
+<li><b>Swashplate vs swashplateless.</b> A swashplate trims an offset centre of gravity (CG) at no power cost. The
+swashplateless rotor trims with a once-per-revolution current ripple, whose loss grows with the <i>square</i> of the CG
+offset. Balanced, the two are equal within a few percent (68.8 W vs 67.8 W; the swashplate carries
+~30 g of servos). A CG offset that takes 62 % of the cyclic authority costs the swashplateless rotor about
+51 W extra.</li>
+<li><b>Missions.</b> Persistent hover (network nodes, local-positioning beacons, radio relays): coaxial bicopter, swashplateless
+when the payload CG is fixed. Expendable or short-life vehicles: swashplateless (fewest parts, cheapest of the large-rotor
+layouts, no servos). Payload CG that changes in flight: swashplate. Agile flight or surviving a motor failure: multirotor.</li>
+</ol>
+<p class="small"><i>Scope:</i> steady hover, same all-up mass for every layout, first-order physics with the stated
+corrections. Where the physics does <b>not</b> support a "helicopters are better" statement (point 2, single rotor vs
+quad at equal disk area), this note says so.</p>
+</div>
+
+
+<h2>1&nbsp;&nbsp;What "wing area" means for a hovering rotorcraft</h2>
+<p>A wing makes lift by deflecting the air it meets, and its induced drag falls as the span grows, because a longer span
+deflects more air more gently. A hovering rotor works the same way: it accelerates a column of air downward, and the size
+of that column &mdash; the <b>disk area</b> <i>A</i> swept by the blades &mdash; plays the role of the span. The blade
+planform area <i>S</i><sub>b</sub> = &sigma;<i>A</i> (&sigma; = solidity, blade area per disk area) plays the role of
+the wing area: it limits how much lift the blades can carry at a given tip speed.</p>
+<p>"Same size" can therefore mean three different things, and all three are compared here, always at the same weight
+(610 g) and in steady hover:</p>
+<ol>
+<li>the same <b>projected disk area</b> &mdash; the same amount of air handled (Section 3);</li>
+<li>the same <b>blade area</b> &mdash; the literal "wing area" (Section 3.3);</li>
+<li>the same <b>overall size</b> &mdash; the vehicle must fit the same circle (Section 4).</li>
+</ol>
+<p class="tcap"><b>Table 1.</b> Base-case values of the reference vehicle (all inputs are listed in Appendix A).</p>
+
+<table class=""><colgroup><col style="width:44%"><col style="width:13%"><col style="width:26%"><col style="width:17%"></colgroup><thead><tr><th>Quantity</th><th>Symbol</th><th>Value</th><th>Source</th></tr></thead><tbody><tr><td>All-up mass, weight</td><td><i>m</i>, <i>W</i></td><td>0.610 kg, 5.98 N</td><td>reference vehicle</td></tr><tr><td>Rotor thrust in hover (5 % download on fuselage and boom)</td><td><i>T</i></td><td>6.28 N</td><td>assumed 5 %</td></tr><tr><td>Rotor radius, disk area, disk loading</td><td><i>R</i>, <i>A</i>, <i>DL</i></td><td>0.2155 m, 0.1459 m&sup2;, 41.0 N/m&sup2;</td><td>reference vehicle</td></tr><tr><td>Hover speed, tip speed</td><td>&Omega;, <i>V</i><sub>tip</sub></td><td>3100 rpm (325 rad/s), 70.0 m/s</td><td>reference vehicle</td></tr><tr><td>Solidity, mean chord (2 blades)</td><td>&sigma;, <i>c</i></td><td>0.074, 25 mm</td><td>assumed</td></tr><tr><td>Blade loading (mean lift coefficient 6<i>C</i><sub>T</sub>/&sigma;)</td><td><i>C</i><sub>T</sub>/&sigma;</td><td>0.099 (0.59)</td><td>from hover at 3100 rpm</td></tr><tr><td>Induced power factor</td><td>&kappa;</td><td>1.15</td><td>typical [1]</td></tr><tr><td>Figure of merit of the 431 mm rotor</td><td>FM</td><td>0.60 &rarr; <i>C</i><sub>d0</sub> = 0.0248 at Re = 8.8&times;10<sup>4</sup></td><td>assumed; typical of small rotors [9]</td></tr><tr><td>Motor + ESC efficiency: 40xx class / 22xx class / tail</td><td>&eta;<sub>d</sub></td><td>0.80 / 0.77 / 0.65</td><td>assumed</td></tr><tr><td>Air density, kinematic viscosity</td><td>&rho;, &nu;</td><td>1.20 kg/m&sup3;, 1.5&times;10<sup>&minus;5</sup> m&sup2;/s</td><td>standard</td></tr><tr><td>Avionics</td><td><i>P</i><sub>av</sub></td><td>2 W</td><td>assumed</td></tr></tbody></table>
+
+<h2>2&nbsp;&nbsp;Hover power from momentum theory</h2>
+<p>Treat the rotor as an actuator disk that accelerates air from rest to the far-wake velocity <i>w</i>. Conservation of
+mass, momentum and energy through the disk give</p>
+<div class="eq"><img src="eq/mom.svg" alt="equation"><span class="num">(1)</span></div>
+<p>so the induced velocity at the disk and the ideal power are</p>
+<div class="eq"><img src="eq/ideal.svg" alt="equation"><span class="num">(2)</span></div>
+<p>A real rotor needs more. Non-uniform inflow and tip losses raise the induced part by &kappa; &asymp; 1.15, and blade
+drag adds the profile power (blade-element theory with a mean drag coefficient <i>C</i><sub>d0</sub>):</p>
+<div class="eq"><img src="eq/real.svg" alt="equation"><span class="num">(3)</span></div>
+<p>The battery then supplies</p>
+<div class="eq"><img src="eq/elec.svg" alt="equation"><span class="num">(4)</span></div>
+<p>where &eta;<sub>d</sub> is the motor + ESC efficiency, <i>P</i><sub>tail</sub> the tail rotor (single-rotor helicopters
+only, Section 6), <i>P</i><sub>cyc</sub> the cyclic loss of a swashplateless rotor (Section 7) and <i>P</i><sub>av</sub>
+the avionics. Dividing thrust by power gives the <b>power loading</b>:</p>
+<div class="eq"><img src="eq/pl.svg" alt="equation"><span class="num">(5)</span></div>
+<p>Equation (5) is the core of the argument: at a given figure of merit, hover efficiency grows with the square root
+of the disk area per unit thrust. For the 431 mm reference rotor: <i>v</i><sub>i</sub> = 4.24 m/s,
+<i>P</i><sub>ideal</sub> = 26.6 W, &kappa;<i>P</i><sub>ideal</sub> = 30.6 W, profile
+power 13.8 W, <i>P</i><sub>shaft</sub> = 44.4 W (FM 0.60). With &eta;<sub>d</sub> = 0.80,
+a 5.1 W tail rotor and 2 W of avionics, the battery supplies <b>62.5 W</b>, i.e.
+9.75 g of aircraft per watt.</p>
+
+<figure><img src="fig1_pl_dl.svg" style="width:100%"><figcaption><b>Figure 1.</b> Power loading against disk loading. Lines: Eq. (5) including the motor efficiency, for three values of FM&middot;&eta;<sub>d</sub> (main rotor only). Points: the configurations computed in Sections 3&ndash;4, which also include the tail rotor and avionics. Moving right means less rotor area for the same weight.</figcaption></figure>
+
+<h2>3&nbsp;&nbsp;Same disk area: one large rotor or several small ones</h2>
+<h3>3.1&nbsp;&nbsp;The ideal power does not depend on the number of rotors</h3>
+<p><i>N</i> non-overlapping rotors, each carrying <i>T</i>/<i>N</i> on an area <i>A</i>/<i>N</i>, need</p>
+<div class="eq"><img src="eq/nrot.svg" alt="equation"><span class="num">(6)</span></div>
+<p>To first order, therefore, a quadcopter with the same total disk area as a helicopter needs exactly the same power.
+Every real difference comes from second-order effects.</p>
+<h3>3.2&nbsp;&nbsp;What does differ</h3>
+<ul>
+<li><b>Reynolds number.</b> Geometrically similar rotors (same &sigma; and blade loading <i>C</i><sub>T</sub>/&sigma;) at the
+same disk loading run at the same tip speed (70 m/s here), but their chord shrinks with the radius. The blade
+Reynolds number therefore falls in proportion, and at Re &asymp; 10<sup>4</sup>&ndash;10<sup>5</sup> airfoil drag rises
+steeply:
+<div class="eq"><img src="eq/re.svg" alt="equation"><span class="num">(7)</span></div>
+Four rotors of half the radius have 15&ndash;41 % more profile power (n = 0.2&ndash;0.5; Fig. 4a).</li>
+<li><b>Motor size.</b> One 40xx-class motor at ~55 W is more efficient than four 22xx-class motors at ~15 W each (assumed
+0.80 vs 0.77).</li>
+<li><b>Tail rotor.</b> A single-rotor helicopter must cancel its rotor torque. Here that costs 5.1 W, 9.2 %
+of the main motor's input (Section 6.1).</li>
+<li><b>Coaxial rotors.</b> The bicopter uses the same two-bladed rotor twice, one above the other (Section 6.2). Each rotor
+carries half the thrust, so it turns 1/&radic;2 slower (2192 rpm) at the same blade loading.</li>
+<li><b>Download</b> (fuselage, boom or arms in the wake) is taken as 5 % for every layout.</li>
+</ul>
+<p class="tcap"><b>Table 2.</b> Same projected disk area (0.146 m&sup2;, disk loading 41 N/m&sup2;), 610 g.
+Battery power includes motor losses, tail rotor and avionics.</p>
+
+<table class="num"><colgroup><col style="width:31%"><col style="width:15%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:10%"></colgroup><thead><tr><th>Layout</th><th>Rotors</th><th>rpm</th><th>Re</th><th>FM</th><th>Shaft W</th><th>Battery W</th><th>g/W</th><th>vs quad</th></tr></thead><tbody><tr><td>Coaxial bicopter (same blades on both rotors)</td><td>2 &times; 431 mm</td><td>2192</td><td>62k</td><td>0.65</td><td>40.6</td><td>52.8</td><td>11.55</td><td>−21 %</td></tr><tr><td>Helicopter (rotor + tail)</td><td>431 mm + 5&Prime; tail</td><td>3100</td><td>88k</td><td>0.60</td><td>44.4</td><td>62.5</td><td>9.75</td><td>−7 %</td></tr><tr><td>Quadcopter</td><td>4 &times; 8.5&Prime;</td><td>6200</td><td>44k</td><td>0.53</td><td>50.1</td><td>67.0</td><td>9.10</td><td>+0 %</td></tr><tr><td>Hexacopter</td><td>6 &times; 6.9&Prime;</td><td>7593</td><td>36k</td><td>0.51</td><td>52.1</td><td>69.7</td><td>8.75</td><td>+4 %</td></tr></tbody></table>
+<p class="tnote">Sensitivity (all drive efficiencies equal 0.785; <i>n</i> = 0.2; both; coaxial factor 0.906&ndash;1.0):
+helicopter vs quad −7 … +4 %; coaxial bicopter vs quad −24 … −14 %.</p>
+<p><b>Result.</b> At equal disk area (Table 2, Fig. 2a) the single-rotor helicopter and the quadcopter tie within the
+accuracy of the model: the helicopter's larger, higher-Reynolds-number rotor and larger motor save about as much as its
+tail rotor costs. The coaxial bicopter keeps the large-rotor advantages without the tail rotor, and because it carries the
+same blades twice it can turn slower, which lowers the blade drag power (Eq. 14). Its two extra blades
+(about 30 g, 5 % of the all-up mass, not included here) would add about 7 % power by
+Eq. (18); the bicopter would still need the least power.</p>
+
+<figure><img src="fig3_breakdown.svg" style="width:100%"><figcaption><b>Figure 2.</b> Where the hover power goes, for (a) the same projected disk area and (b) the same overall size. Each bar is split into induced power, blade profile power, motor and ESC losses, tail rotor and avionics. The right-hand labels give battery power, power loading and hover time on the same 17.8 Wh.</figcaption></figure>
+
+<h3>3.3&nbsp;&nbsp;If "wing area" means blade area</h3>
+<p>Hold the blade area <i>S</i><sub>b</sub> = &sigma;<i>A</i> and the blade loading fixed instead. The blades must see the
+same dynamic pressure to make the same lift, so the tip speed is fixed and the profile power hardly changes, but the
+induced power grows with the solidity:</p>
+<div class="eq"><img src="eq/blade.svg" alt="equation"><span class="num">(8)</span></div>
+<p>Spreading a given blade area over the largest disk &mdash; long, slender blades &mdash; is the rotor equivalent of a
+high-aspect-ratio wing. Helicopter blades have &sigma; &asymp; 0.05&ndash;0.08; multirotor propellers &sigma; &asymp;
+0.10&ndash;0.18. For the same blade area, the reference rotor (&sigma; = 0.074) needs &radic;(0.074/0.12) =
+0.79 of the induced power of a typical propeller set (&sigma; = 0.12), i.e. about
+21 % less, slightly reduced by the lower Reynolds number of narrower chords. In the
+literal "same wing area" sense, the helicopter rotor is the more efficient lifting surface.</p>
+
+
+<h2>4&nbsp;&nbsp;Same overall size: how much disk fits in the footprint</h2>
+<p>A multirotor's propellers cannot overlap. For an X-quad whose propellers of diameter <i>d</i> just touch, the motors sit
+on a square of side <i>d</i>, and the vehicle fits a circle of diameter <i>D</i><sub>f</sub> = (1 + &radic;2)<i>d</i>:</p>
+<div class="eq"><img src="eq/pack.svg" alt="equation"><span class="num">(9)</span></div>
+<p>Six rotors fill 0.667 of the circle and eight 0.613, so the quad is already the best planar
+multirotor. A coaxial bicopter fills the whole circle with both rotors (Fig. 3). A single-rotor helicopter loses area to
+its tail: with the tail-rotor tip at &lambda;<i>R</i> from the shaft, <i>R</i> = <i>D</i><sub>f</sub>/(1 + &lambda;), so
+it keeps (2/(1 + &lambda;))&sup2; of the circle &mdash; 0.72 for a full-size-style
+tail (&lambda; &asymp; 1.35), less with a longer tail boom.</p>
+
+<figure><img src="fig2_packing.svg" style="width:82%"><figcaption><b>Figure 3.</b> Rotor disk area that fits inside the same circle (dashed, 431 mm). The coaxial bicopter's two rotors are stacked in one disk; a helicopter's tail boom and tail rotor take part of the circle.</figcaption></figure>
+<p class="tcap"><b>Table 3.</b> Same overall size: every vehicle fits a 431 mm circle; 610 g.</p>
+<table class="num"><colgroup><col style="width:28%"><col style="width:17%"><col style="width:11%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:9%"><col style="width:8%"></colgroup><thead><tr><th>Layout</th><th>Rotors</th><th>Disk area m&sup2;</th><th>DL N/m&sup2;</th><th>Battery W</th><th>g/W</th><th>Hover min</th><th>vs quad</th></tr></thead><tbody><tr><td>Coaxial bicopter</td><td>2 &times; 431 mm</td><td>0.1459</td><td>41</td><td>52.8</td><td>11.55</td><td>20.2</td><td>−34 %</td></tr><tr><td>Helicopter (rotor + tail)</td><td>367 mm + tail</td><td>0.1057</td><td>57</td><td>73.1</td><td>8.34</td><td>14.6</td><td>−9 %</td></tr><tr><td>Quadcopter</td><td>4 &times; 7.0&Prime;</td><td>0.1001</td><td>60</td><td>80.5</td><td>7.58</td><td>13.3</td><td>+0 %</td></tr><tr><td>Hexacopter</td><td>6 &times; 5.7&Prime;</td><td>0.0973</td><td>62</td><td>84.9</td><td>7.18</td><td>12.6</td><td>+6 %</td></tr></tbody></table>
+<p class="tnote">Sensitivity (equal drive efficiencies; <i>n</i> = 0.2; both; coaxial factor 0.906&ndash;1.0): coaxial vs
+quad −36 … −29 %. Hover time on 17.8 Wh usable.</p>
+<p><b>Result.</b> When the size is fixed (Table 3, Fig. 2b), packing dominates. The coaxial bicopter needs
+34 % less power than the same-size quad and hovers 7.0 min
+longer on the same battery (20.2 vs 13.3 min). A helicopter with a compact tail
+beats the quad by 9 %; the longer its tail boom, the smaller the rotor it can carry
+in the same size.</p>
+
+
+<h2>5&nbsp;&nbsp;Why multirotors keep their rotors small</h2>
+<p>If larger rotors are more efficient, why do multirotors not use them? Because a multirotor tilts by speeding some
+rotors up and slowing others, while a helicopter tilts by changing blade pitch. The speed of a voltage-driven rotor
+follows its command with the time constant</p>
+<div class="eq"><img src="eq/tau.svg" alt="equation"><span class="num">(10)</span></div>
+<p>The first term in the denominator is the motor's back-EMF damping, the second the aerodynamic damping; <i>J</i> is the
+inertia of rotor, hub and motor bell. For geometrically similar rotors whose motors have the same fraction of copper
+loss, both terms scale alike and &tau; grows as <i>R</i>&sup2;/&radic;<i>T</i>: halving the rotor radius at the same
+thrust makes the thrust response four times faster. For the 431 mm reference rotor, <i>J</i> &asymp;
+5.5&times;10<sup>&minus;4</sup> kg&nbsp;m&sup2;, <i>K</i><sub>t</sub> = 0.0289 N&nbsp;m/A
+(330 KV), <i>R</i><sub>&Sigma;</sub> &asymp; 0.22 &Omega; and <i>Q</i> = 0.137 N&nbsp;m give
+&tau; &asymp; 118 ms. Scaled to a 610 g quadcopter, 8.5&Prime; props give about
+59 ms and 5&Prime; props about 21 ms.</p>
+<p>A multirotor designer must therefore trade efficiency (large rotors, Fig. 1) against control (small rotors), as
+Fig. 4b shows. At this size an 8.5&Prime; quad is still controllable, but one 431 mm rotor per arm would not be, and the
+rotor-speed dynamics become a central control problem for large quadrotors [8]. A helicopter breaks this trade-off: its
+attitude control acts through blade pitch &mdash; servos and a swashplate, or (swashplateless) a once-per-revolution
+torque pulse that takes effect within a few revolutions &mdash; while the rotor speed changes only slowly, for height
+control. The rotor can therefore be as large as the vehicle allows. The price is less thrust margin and slower height
+response than a small-prop multirotor, which is why multirotors remain the better tool for <b>agile</b> tasks.</p>
+
+<figure><img src="fig4_scale.svg" style="width:100%"><figcaption><b>Figure 4.</b> (a) Figure of merit against rotor diameter at the same disk loading and tip speed: the blade Reynolds number falls with the chord. (b) A 610 g quadcopter with larger props gains power loading but responds more slowly (&tau; &prop; <i>R</i>&sup2;/&radic;<i>T</i>, anchored at the 431 mm rotor's estimated 118 ms). The helicopter and the bicopter control attitude through blade pitch, so their efficiency does not depend on this response time.</figcaption></figure>
+
+<h2>6&nbsp;&nbsp;Tail rotor versus coaxial bicopter</h2>
+<h3>6.1&nbsp;&nbsp;What the tail rotor costs</h3>
+<p>The tail rotor must react the main-rotor torque <i>Q</i> = <i>P</i><sub>shaft</sub>/&Omega; at the arm <i>l</i><sub>t</sub>:</p>
+<div class="eq"><img src="eq/tail.svg" alt="equation"><span class="num">(11)</span></div>
+<p>The reference tail (5&Prime; propeller at 313 mm, FM<sub>t</sub> = 0.5, &eta; = 0.65) needs
+<i>T</i><sub>t</sub> = 0.44 N and 5.1 W from the battery, 9.2 % of the main motor's
+input &mdash; in line with the figure of roughly 10 % usually quoted for full-size helicopters in hover. This power
+produces no lift; it is pure overhead of the single-rotor layout.</p>
+<h3>6.2&nbsp;&nbsp;Coaxial rotors</h3>
+<p>Two counter-rotating rotors cancel each other's torque, and yaw is controlled by the torque difference, so neither a
+tail rotor nor a boom is needed. The lower rotor works partly in the wake of the upper one. Following Leishman's model
+[1] (lower rotor in the fully contracted wake of the upper, equal thrusts), mass, momentum and energy for the lower rotor
+give</p>
+<div class="eq"><img src="eq/coax1.svg" alt="equation"><span class="num">(12)</span></div>
+<p>and solving with <i>T</i><sub>u</sub> = <i>T</i><sub>l</sub> = <i>T</i>/2 gives</p>
+<div class="eq"><img src="eq/coax2.svg" alt="equation"><span class="num">(13)</span></div>
+<p>i.e. 9.4 % less induced power than a single rotor of the same diameter (torque-balanced
+operation, with the upper rotor carrying 59 % of the thrust, gives the same 0.906). With
+closely spaced rotors the wakes merge and the pair behaves like one rotor (factor 1.0); the base case uses
+0.95 and the range 0.906&ndash;1.0. Experimental surveys of coaxial rotors [3, 4] report hover performance of
+the same order as a single rotor of equal total blade area.</p>
+<p>The bicopter considered here uses the same two-bladed rotor on both shafts. Each rotor carries half the thrust, so at
+the same blade loading it turns 1/&radic;2 slower, and the blade drag power of the pair is</p>
+<div class="eq"><img src="eq/coax3.svg" alt="equation"><span class="num">(14)</span></div>
+<p>of a single rotor: 11.6 W instead of 13.8 W here. Swashplateless coaxial vehicles have flown:
+a 227 g micro air vehicle [6] and, in 2025, a coaxial tailsitter with swashplateless rotors [10].</p>
+
+
+<h2>7&nbsp;&nbsp;Swashplate versus swashplateless</h2>
+<h3>7.1&nbsp;&nbsp;Two ways to make cyclic pitch</h3>
+<p>A <b>swashplate</b> driven by servos changes each blade's pitch once per revolution through pitch links. The
+<b>swashplateless</b> rotor [5&ndash;7] instead modulates the motor torque once per revolution; the blades, mounted on
+hinges skewed by &delta;<sub>3</sub> = 45&deg;, lag and lead under the resulting hub-speed ripple, and the skew turns
+lag into pitch. No servos, plate or links are needed.</p>
+<h3>7.2&nbsp;&nbsp;Trimming an offset centre of gravity</h3>
+<p>If the CG sits a distance <i>x</i><sub>cg</sub> from the shaft, the rotor must carry the moment <i>M</i> =
+<i>W x</i><sub>cg</sub> continuously. For a rotor whose thrust line shifts sideways (no flapping hinge), the steady
+cyclic pitch needed is</p>
+<div class="eq"><img src="eq/trim.svg" alt="equation"><span class="num">(15)</span></div>
+<p>about 0.74&deg; per centimetre of CG offset for the reference rotor
+(<i>a</i> = 5.7). Every rotor needs this cyclic. With a swashplate it is a steady servo position, which costs
+essentially no power. With the swashplateless rotor it is a steady once-per-revolution torque ripple, and that does cost
+power.</p>
+<h3>7.3&nbsp;&nbsp;The electrical cost of swashplateless trim</h3>
+<p>A cyclic command amplitude <i>&ucirc;</i> (ESC command units, full scale 1999) changes the motor voltage by
+&Delta;<i>V</i> each revolution. At the once-per-revolution frequency (52 Hz) the winding inductance and
+the back-EMF of the small hub-speed ripple are minor (they change the current by less than about 15 %), so the current
+swings by &Delta;<i>I</i> &asymp; &Delta;<i>V</i>/<i>R</i><sub>&Sigma;</sub> and the extra resistive loss is</p>
+<div class="eq"><img src="eq/ripple.svg" alt="equation"><span class="num">(16)</span></div>
+<p>where <i>R</i><sub>&Sigma;</sub> is the resistance of winding, ESC, wiring and battery, and <i>K</i><sub>m</sub> =
+<i>K</i><sub>t</sub>/&radic;<i>R</i><sub>&Sigma;</sub> is the motor constant. Because <i>&ucirc;</i> grows linearly with the
+CG offset,</p>
+<div class="eq"><img src="eq/prop.svg" alt="equation"><span class="num">(17)</span></div>
+<p>Example: a steady trim of 400 units (62 % of a 650-unit cyclic limit) on a 6S battery gives
+&Delta;<i>V</i> = 4.4 V and &Delta;<i>I</i> &asymp; 20 A: a torque ripple of 0.58 N&nbsp;m, 4
+times the mean hover torque. Together with control activity this costs <b><i>P</i><sub>cyc</sub> &asymp;
+51 W</b> (38&ndash;75 W for
+<i>R</i><sub>&Sigma;</sub> = 0.30&ndash;0.15 &Omega;), while the rotor needs only
+44 W at the shaft.</p>
+<h3>7.4&nbsp;&nbsp;The swashplate is not free either</h3>
+<p>A fixed-pitch swashplate version of the reference helicopter needs two cyclic servos, the plate and its links: about
+30 g more than a hinged hub (20&ndash;40 g), plus about
+1 W of servo power. Since hover power scales as <i>W</i><sup>3/2</sup>,</p>
+<div class="eq"><img src="eq/mass.svg" alt="equation"><span class="num">(18)</span></div>
+<p>the servos cost about 7 % of hover power plus the servo power.</p>
+<h3>7.5&nbsp;&nbsp;Result</h3>
+<p>With the CG balanced only the control activity remains (assumed rms &asymp; 150 units, about
+6 W): the swashplateless helicopter needs 68.8 W
+(65.3&ndash;72.7 W for rms 100&ndash;190) and the swashplate helicopter
+67.8 W (66.4&ndash;69.3 W). <b>Balanced, the two tie.</b> Every
+centimetre of CG offset then costs the swashplateless rotor quadratically more (Fig. 5), while the swashplate rotor does
+not care. In a swashplateless coaxial vehicle both rotors can share the trim, which halves the loss if the two motors
+are as large as the single one (with each motor sized for half the power, <i>K</i><sub>m</sub>&sup2; roughly halves too
+and the benefit disappears).</p>
+<p><b>Design levers for swashplateless efficiency,</b> in order of effect: balance the CG (battery position) and keep the
+payload on the shaft axis; use a motor with a high motor constant <i>K</i><sub>m</sub>; keep the hub and motor-bell
+inertia low, because the blades are driven by the hub's acceleration, so less inertia needs less torque ripple.</p>
+
+<figure><img src="fig5_swash.svg" style="width:100%"><figcaption><b>Figure 5.</b> Battery power in hover against the steady cyclic trim that a CG offset requires. The swashplateless rotor pays <i>P</i><sub>cyc</sub> &prop; <i>&ucirc;</i>&sup2; (Eq. 16, plus control activity of rms 150); the swashplate rotor pays a constant mass and servo penalty; the swashplateless coaxial bicopter shares the trim between its two rotors.</figcaption></figure>
+
+<h2>8&nbsp;&nbsp;Which configuration for which mission</h2>
+<h3>8.1&nbsp;&nbsp;Persistent hover: network nodes, local positioning, radio relays</h3>
+<p>Examples: a hovering radio relay or mesh-network node; several vehicles acting as local-positioning beacons
+(pseudolites or UWB anchors at surveyed points) that give GPS-like positioning where satellite GPS is unavailable
+&mdash; indoors, under canopy, in disaster areas; a camera or antenna mast. These missions are hours of near-stationary
+hover with a fixed payload. Agility hardly matters, and every watt is flight time:</p>
+<div class="eq"><img src="eq/end.svg" alt="equation"><span class="num">(19)</span></div>
+<p class="tcap"><b>Table 4.</b> Keeping one station occupied 24/7 with the same 17.8 Wh pack (6S 1000 mAh,
+80 % usable) and a 10 min turnaround.</p>
+
+<table class="num"><colgroup><col style="width:42%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:13%"><col style="width:10%"></colgroup><thead><tr><th>Configuration</th><th>Hover W</th><th>Endurance min</th><th>Sorties / day</th><th>Sorties / month</th><th>Airframes</th></tr></thead><tbody><tr><td>Coaxial bicopter, swashplateless, CG balanced</td><td>56.0</td><td>19.1</td><td>75</td><td>2,263</td><td>2</td></tr><tr><td>Helicopter, swashplate</td><td>67.8</td><td>15.7</td><td>91</td><td>2,743</td><td>2</td></tr><tr><td>Helicopter, swashplateless, CG balanced</td><td>68.8</td><td>15.5</td><td>93</td><td>2,785</td><td>2</td></tr><tr><td>Quadcopter 4 × 8.5″ (same disk area)</td><td>67.0</td><td>15.9</td><td>90</td><td>2,711</td><td>2</td></tr><tr><td>Quadcopter 4 × 7.0″ (same footprint)</td><td>80.5</td><td>13.3</td><td>109</td><td>3,255</td><td>2</td></tr></tbody></table>
+<p>The coaxial bicopter needs 75 sorties a day against
+109 for a quad of the same size:
+30 % fewer battery cycles, swaps and
+take-offs and landings &mdash; the flight phases where most incidents happen. On a tether, the power that must be carried
+up the cable falls in the same proportion, so the conductors and the tether can be lighter, which allows a higher or
+longer-lasting station.</p>
+
+<figure><img src="fig6_mission.svg" style="width:100%"><figcaption><b>Figure 6.</b> Persistent station keeping. (a) Hover time on the same 17.8 Wh. (b) Take-off and landing cycles per day to keep one station occupied around the clock.</figcaption></figure>
+
+<h3>8.2&nbsp;&nbsp;Short-life and expendable vehicles</h3>
+<p>Examples: one-way deployment of a sensor or beacon into a hazard zone; disaster-site mapping where recovery is
+uncertain; swarms; prototypes and training airframes. When the expected life is a few flight hours, the airframe cost
+and parts count dominate the cost per flight hour:</p>
+<div class="eq"><img src="eq/cost.svg" alt="equation"><span class="num">(20)</span></div>
+<p>With the illustrative prices of Table A2, the swashplateless helicopter and the quadcopters are the cheapest per hour,
+within a few percent of each other, below about 100 flight hours; the swashplate helicopter is never the cheapest (more
+parts, more wear); and beyond about 141 h of hover duty the coaxial bicopter's lower energy use and battery
+wear pay back its second motor (64 h against the same-size quad). Over a short life, the swashplateless
+rotor's CG-dependent efficiency penalty is also paid only a few times, so simplicity wins.</p>
+
+<figure><img src="fig7_cost.svg" style="width:100%"><figcaption><b>Figure 7.</b> Cost per flight hour relative to the swashplateless helicopter, against the airframe's service life (Eq. 20, illustrative inputs in Table A2). Short-lived airframes favour the fewest parts; long hover duty favours the lowest power.</figcaption></figure>
+
+<h3>8.3&nbsp;&nbsp;Reliability</h3>
+<p>A parts-count prediction [11] adds the failure rates of the flight-critical parts:</p>
+<div class="eq"><img src="eq/rel.svg" alt="equation"><span class="num">(21)</span></div>
+<p>Taking a motor and an ESC channel as one unit each, a cyclic servo as 3 units (gears, potentiometer;
+range 1&ndash;5), the swashplate links as 1 unit, a passive hinge pair as 0.5 and a coaxial
+shaft bearing as 0.5 gives Fig. 8. The swashplateless helicopter has the fewest flight-critical parts (two motors, two
+ESCs, one hinge pair): about half the failure rate of a quadcopter, which depends on four motors and four ESC channels.
+Every layout compared here loses the aircraft if one motor or ESC fails; only a hexacopter or octocopter can be designed
+to survive that, which makes it the choice where a failure is unacceptable (over people, valuable payload).</p>
+
+<figure><img src="fig8_reliability.svg" style="width:100%"><figcaption><b>Figure 8.</b> Relative failure rate of the flight-critical propulsion and control parts (parts-count method, illustrative weights; the bar for the swashplate helicopter spans servo weights of 1&ndash;5).</figcaption></figure>
+
+<h3>8.4&nbsp;&nbsp;Decision matrix</h3>
+<p class="tcap"><b>Table 5.</b> Recommended configuration by mission.</p>
+
+<table class=""><colgroup><col style="width:30%"><col style="width:20%"><col style="width:33%"><col style="width:17%"></colgroup><thead><tr><th>Mission</th><th>Best choice</th><th>Why (efficiency, cost, reliability)</th><th>Avoid</th></tr></thead><tbody><tr><td>Persistent hover with a fixed payload: network node, local-positioning beacon, relay, mast</td><td><span class='good'>Coaxial bicopter</span>, swashplateless</td><td>34 % less power than a same-size quad; fewest swaps and take-offs; two motors, no servos</td><td>Small-prop multirotors</td></tr><tr><td>Persistent hover with a payload or CG that changes in flight (gimbal, drops)</td><td><span class='good'>Swashplate</span> helicopter or coaxial</td><td>Trim costs no power wherever the CG goes</td><td>Swashplateless (loss &prop; offset&sup2;)</td></tr><tr><td>Expendable or short-life deployment, prototypes, swarms</td><td><span class='good'>Swashplateless helicopter</span> (or quad)</td><td>Fewest parts and lowest cost of the large-rotor layouts; no servos to fail; efficiency penalty paid over few hours</td><td>Swashplate helicopter (most parts)</td></tr><tr><td>Agile flight: racing, close inspection, gusty tracking</td><td><span class='good'>Multirotor</span>, small props</td><td>High thrust margin and fast differential thrust</td><td>Swashplateless (cyclic tied to torque ripple, dead zone)</td></tr><tr><td>Must survive a motor failure</td><td><span class='good'>Hexa- / octocopter</span></td><td>The only layout with propulsion redundancy</td><td>Any single main rotor</td></tr><tr><td>Tightest footprint (indoors, confined)</td><td><span class='good'>Coaxial bicopter</span></td><td>Full disk area inside the footprint, 1.46&times; a quad's</td><td>Helicopter with a tail boom</td></tr><tr><td>Tethered mast</td><td><span class='good'>Coaxial</span> (or helicopter)</td><td>Less power to send up the tether, so a lighter tether and a higher station</td><td>&mdash;</td></tr></tbody></table>
+<p class="tcap"><b>Table 6.</b> Configuration scorecard (from Sections 3&ndash;8).</p>
+<table class=""><colgroup><col style="width:22%"><col style="width:13%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:9%"><col style="width:15%"></colgroup><thead><tr><th></th><th>Hover efficiency, same size</th><th>Same disk area</th><th>Airframe cost</th><th>Parts / wear</th><th>CG tolerance</th><th>Agility</th><th>Motor-failure tolerance</th></tr></thead><tbody><tr><td>Helicopter, swashplate</td><td><span class='good'>good</span></td><td><span class='mid'>fair</span></td><td><span class='bad'>poor</span></td><td><span class='bad'>poor</span></td><td><span class='good'>best</span></td><td><span class='good'>good</span></td><td><span class='bad'>poor</span></td></tr><tr><td>Helicopter, swashplateless</td><td><span class='good'>good</span> (if balanced)</td><td><span class='mid'>fair</span></td><td><span class='good'>best</span></td><td><span class='good'>best</span></td><td><span class='bad'>poor</span></td><td><span class='mid'>fair</span></td><td><span class='bad'>poor</span></td></tr><tr><td>Coaxial bicopter, swashplateless</td><td><span class='good'>best</span></td><td><span class='good'>best</span></td><td><span class='mid'>fair</span></td><td><span class='good'>good</span></td><td><span class='mid'>fair</span> (shared)</td><td><span class='mid'>fair</span></td><td><span class='bad'>poor</span></td></tr><tr><td>Quadcopter</td><td><span class='mid'>fair</span></td><td><span class='mid'>fair</span></td><td><span class='good'>best</span></td><td><span class='good'>good</span></td><td><span class='good'>best</span></td><td><span class='good'>best</span></td><td><span class='bad'>poor</span></td></tr><tr><td>Hexacopter</td><td><span class='mid'>fair</span></td><td><span class='mid'>fair</span></td><td><span class='mid'>fair</span></td><td><span class='mid'>fair</span></td><td><span class='good'>best</span></td><td><span class='good'>best</span></td><td><span class='good'>best</span></td></tr></tbody></table>
+
+<h2>9&nbsp;&nbsp;Limitations and the measurements that would settle the question</h2>
+<p><b>Model limits.</b> First-order momentum theory with an induced power factor and a uniform blade drag coefficient;
+the figure of merit and the motor efficiencies are assumed (their effect is shown by the sensitivity cases). Every layout
+is compared at the same all-up mass; a real difference in empty mass changes hover power by 1.5 % per 1 % of mass
+(Eq. 18). Ground effect, wind and forward flight are not included. Costs and failure-rate weights are
+illustrative.</p>
+<p><b>Questions a reviewer is likely to ask.</b></p>
+<ul>
+<li><i>"Momentum theory says the number of rotors does not matter."</i> Correct, at equal disk area (Eq. 6). The
+note agrees: the single-rotor helicopter only ties with a quad at equal disk area. The advantages come from packing more
+disk into the same size (Section 4), from removing the tail rotor (coaxial, Section 6) and from controlling attitude
+without rotor-speed changes (Section 5).</li>
+<li><i>"The tail rotor wastes power."</i> It does: 9 % here. This is why the coaxial bicopter, not the
+single-rotor helicopter, is recommended for persistent hover.</li>
+<li><i>"The coaxial bicopter only wins because it has more blades."</i> Partly: twice the blade area lets it turn slower
+(Eq. 14). Without the tail rotor and with the coaxial wake interaction it still beats the same-area quad when its
+two extra blades are counted, and it keeps the full disk inside the footprint.</li>
+<li><i>"Swashplateless rotors are a curiosity."</i> They have flown as micro air vehicles and coaxial vehicles
+[6, 10]; their real advantage is parts count and cost, with an efficiency penalty that depends on the CG (Section 7).</li>
+</ul>
+<p><b>Measurements that would make the case airtight.</b></p>
+<ol>
+<li>Thrust stand at hover speed: battery power with the cyclic off, then with a forced trim amplitude of 150, 300 and
+450 units. This verifies <i>P</i><sub>cyc</sub> &prop; <i>&ucirc;</i>&sup2; (Eq. 16) directly.</li>
+<li>Motor line-to-line resistance with a 4-wire measurement, to pin down <i>R</i><sub>&Sigma;</sub>.</li>
+<li>Battery voltage and current logged in flight: watts and grams per watt for every second of every flight.</li>
+<li>Move the battery in 10 mm steps and log the trim amplitude: trim per millimetre of CG, the balance point, and the
+flight energy at balance.</li>
+<li>A 610 g quadcopter with 8.5&Prime; props flown on the same battery: a direct comparison.</li>
+<li>A coaxial swashplateless prototype with the same blades on both rotors.</li>
+</ol>
+
+<h2>Appendix A&nbsp;&nbsp;Inputs and assumptions</h2>
+<p class="tcap"><b>Table A1.</b> Physics inputs (change them in <i>model.py</i> and re-run <i>build_report.py</i>).</p>
+<table class=""><colgroup><col style="width:38%"><col style="width:27%"><col style="width:35%"></colgroup><thead><tr><th>Input</th><th>Value</th><th>Basis</th></tr></thead><tbody><tr><td>Download (rotor thrust / weight)</td><td>1.05</td><td>fuselage, boom or arms in the wake; same for all</td></tr><tr><td>Solidity &sigma; (all rotors, 2 blades)</td><td>0.074</td><td>15&Prime;-class carbon blades, ~25 mm mean chord</td></tr><tr><td>Blade loading <i>C</i><sub>T</sub>/&sigma; (all rotors)</td><td>0.099</td><td>610 g hovering at 3100 rpm</td></tr><tr><td>Induced power factor &kappa;</td><td>1.15</td><td>typical hover value [1]</td></tr><tr><td>FM of the 431 mm rotor &rarr; <i>C</i><sub>d0</sub></td><td>0.60 &rarr; 0.0248</td><td>assumed; calibrates the profile drag</td></tr><tr><td>Profile drag scaling <i>C</i><sub>d0</sub> &prop; Re<sup>&minus;n</sup></td><td>n = 0.5 (sensitivity 0.2)</td><td>low-Re airfoil behaviour</td></tr><tr><td>Coaxial induced factor vs single rotor</td><td>0.95 (range 0.906&ndash;1.0)</td><td>Section 6.2</td></tr><tr><td>Coaxial rotor blades</td><td>same as the helicopter, 2 per rotor</td><td>rotors turn 1/&radic;2 slower</td></tr><tr><td>Drive efficiency: main / multirotor / tail</td><td>0.80 / 0.77 / 0.65</td><td>motor size class; sensitivity: all 0.785</td></tr><tr><td>Tail: arm, propeller, FM</td><td>313 mm, 5&Prime;, 0.50</td><td>reference layout</td></tr><tr><td>Battery for the cyclic-loss example</td><td>6S, 22.2 V</td><td>assumed</td></tr><tr><td>Ripple resistance <i>R</i><sub>&Sigma;</sub></td><td>0.22 &Omega; (0.15&ndash;0.30)</td><td>winding + ESC + wiring + battery, estimated</td></tr><tr><td>Example steady trim (Section 7.3)</td><td>400 units (62 % of 650)</td><td>illustration</td></tr><tr><td>Control activity with a balanced CG</td><td>rms 150 (100&ndash;190)</td><td>assumed</td></tr><tr><td>Swashplate hardware (net) and servo power</td><td>30 g (20&ndash;40), 1.0 W</td><td>2 micro servos, plate, links, minus hinges</td></tr><tr><td>Rotor inertia <i>J</i> (431 mm rotor)</td><td>5.5&times;10<sup>&minus;4</sup> kg m&sup2;</td><td>blades, hub and motor bell, estimated</td></tr><tr><td>Usable battery energy, turnaround</td><td>17.8 Wh, 10 min</td><td>6S 1000 mAh at 80 %</td></tr></tbody></table>
+<p class="tcap"><b>Table A2.</b> Illustrative cost inputs (USD, hobby-grade parts; flight controller, sensors and battery are common to all layouts and left out).</p>
+<table class=""><colgroup><col style="width:24%"><col style="width:11%"><col style="width:11%"><col style="width:54%"></colgroup><thead><tr><th>Configuration</th><th>Acquisition</th><th>Wear parts per h</th><th>Bill of materials</th></tr></thead><tbody><tr><td>Helicopter, swashplateless</td><td>121</td><td>0.10</td><td>main motor 35, main ESC 20, tail motor 10, tail ESC 8, hinged hub 12, blades 15, tail prop 1, frame and boom 20</td></tr><tr><td>Helicopter, swashplate (fixed pitch)</td><td>159</td><td>0.30</td><td>main motor 35, main ESC 20, tail motor 10, tail ESC 8, rigid hub 5, 2 servos 30, swashplate and links 15, blades 15, tail prop 1, frame and boom 20</td></tr><tr><td>Coaxial bicopter, swashplateless</td><td>165</td><td>0.25</td><td>2 motors 50, 2 ESCs 36, 2 hinged hubs 24, 2 blade sets 30, coaxial mast and bearings 25</td></tr><tr><td>Quadcopter 4 &times; 8.5&Prime;</td><td>119</td><td>0.15</td><td>4 motors 48, 4-in-1 ESC 40, props 6, frame 25</td></tr><tr><td>Quadcopter 4 &times; 7.0&Prime;</td><td>115</td><td>0.15</td><td>4 motors 44, 4-in-1 ESC 40, props 6, frame 25</td></tr></tbody></table>
+<p class="tnote">Battery wear 0.133 USD per cycle (40 USD pack, 300 cycles); handling
+0.50 USD per sortie; electricity 0.20 USD/kWh.</p>
+<h2>References</h2>
+<ol class="refs">
+<li>J. G. Leishman, <i>Principles of Helicopter Aerodynamics</i>, 2nd ed., Cambridge University Press, 2006.</li>
+<li>W. Johnson, <i>Rotorcraft Aeromechanics</i>, Cambridge University Press, 2013.</li>
+<li>C. P. Coleman, "A Survey of Theoretical and Experimental Coaxial Rotor Aerodynamic Research," NASA TP-3675, 1997.</li>
+<li>R. D. Harrington, "Full-Scale-Tunnel Investigation of the Static-Thrust Performance of a Coaxial Helicopter Rotor," NACA TN-2318, 1951.</li>
+<li>J. Paulos and M. Yim, "An Underactuated Propeller for Attitude Control in Micro Air Vehicles," IEEE/RSJ IROS, 2013.</li>
+<li>J. Paulos and M. Yim, "Flight Performance of a Swashplateless Micro Air Vehicle," IEEE ICRA, 2015.</li>
+<li>J. Paulos and M. Yim, "Cyclic Blade Pitch Control Without a Swashplate for Small Helicopters," <i>Journal of Guidance, Control, and Dynamics</i>, 2018.</li>
+<li>P. Pounds, R. Mahony and P. Corke, "Modelling and Control of a Large Quadrotor Robot," <i>Control Engineering Practice</i>, vol. 18, 2010.</li>
+<li>F. Bohorquez, P. Samuel, J. Sirohi, D. Pines, L. Rudd and R. Perel, "Design, Analysis and Hover Performance of a Rotary Wing Micro Air Vehicle," <i>Journal of the American Helicopter Society</i>, vol. 48, no. 2, 2003.</li>
+<li>J. Liang, H. Guo and X. Lyu, "Design and Control of a Coaxial Dual-rotor Reconfigurable Tailsitter UAV Based on Swashplateless Mechanism," arXiv:2511.04251, 2025.</li>
+<li>MIL-HDBK-217F, <i>Reliability Prediction of Electronic Equipment</i>, US Department of Defense, 1991.</li>
+</ol></body></html>

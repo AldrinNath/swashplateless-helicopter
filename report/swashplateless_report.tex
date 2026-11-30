@@ -1,0 +1,1097 @@
+%% Report: swashplateless single-rotor helicopter (same format as the DESE template)
+%% Compile with pdfLaTeX next to desearticle.cls and Indian_Institute_of_Science_Logo.pdf
+\documentclass[11pt,a4paper,english]{desearticle}
+\usepackage{mathptmx}
+\usepackage{helvet}
+\usepackage{courier}
+\renewcommand{\familydefault}{\rmdefault}
+\usepackage[latin9]{inputenc}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\titleformat{\paragraph}[hang]{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
+\titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1em}
+\titleformat{\subparagraph}[hang]{\normalfont\normalsize\bfseries}{\thesubparagraph}{1em}{}
+\titlespacing*{\subparagraph}{0pt}{3.25ex plus 1ex minus .2ex}{1em}
+\usepackage{cuted}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% --- Define code block styling ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+% --- Block-diagram styles ---
+\tikzset{
+  blk/.style={draw, rounded corners=2pt, minimum height=0.9cm, minimum width=1.8cm,
+              align=center, inner sep=3pt},
+  sum/.style={draw, circle, minimum size=0.45cm, inner sep=0pt},
+  arr/.style={-{Latex[length=1.8mm]}, semithick}
+}
+
+% --- Picture placeholder: \placeholder{height}{what goes here} ---
+\newcommand{\placeholder}[2]{%
+  \fbox{\parbox[c][#1][c]{0.92\linewidth}{\centering\small\textit{Placeholder:} #2}}}
+
+\makeatletter
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+\pdfpageheight\paperheight
+\pdfpagewidth\paperwidth
+
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User specified LaTeX commands.
+\Author{Aldrin Nath and Nandan K}
+\Afil{DESE, IISc}
+\Journal{Mechatronics System Design - Mini Project}
+\Month{November}
+\Year{2026}
+
+\makeatother
+
+\usepackage{babel}
+\begin{document}
+
+\begin{titlepage}
+
+\begin{center}
+
+\vspace*{1cm}
+
+{\Huge{ \textbf{Swashplateless Helicopter with Torque-Modulated Cyclic Control}}}\\[1.5cm]
+
+{\Large \textbf{Mechatronics System Design - Mini Project}}\\[1.5cm]
+
+By\\[0.3cm]
+
+{\Large \textbf{Aldrin Nath and Nandan K}}\\[1.5cm]
+
+Guided By\\[0.3cm]
+
+\large\textbf{Prof. L Umanand}\\[1.5cm]
+
+\includegraphics[width=0.35\textwidth]{Indian_Institute_of_Science_Logo.pdf}\\[1cm]
+
+\textbf{Department of Electronic Systems Engineering}\\
+\textbf{Indian Institute of Science}\\
+\textbf{Bangalore - 560012}\\[1.5cm]
+
+12th November 2026
+
+\vfill
+
+\end{center}
+
+\end{titlepage}
+
+\onecolumn
+\tableofcontents
+\newpage
+\twocolumn
+
+\begin{abstract}
+This report presents the design, construction, identification and flight control of a \textbf{single-rotor helicopter without a swashplate}. Conventional helicopters obtain cyclic blade pitch through a swashplate driven by three or more servo actuators, which makes the rotor head mechanically complex, difficult to manufacture at small scale and costly to maintain. In the proposed vehicle, \textbf{roll and pitch control are produced by the main motor alone}: its torque is modulated once per revolution, synchronised to the rotor angle measured by a magnetic encoder, and two \textbf{passive hinges skewed at 45$^\circ$} convert the resulting blade lead--lag motion into cyclic blade pitch. Collective thrust is controlled through rotor speed by a feed-forward plus PI \textbf{governor}, and a tail rotor provides \textbf{yaw control} through a heading-hold cascade with rotor-speed feed-forward. The flight controller runs on a \textbf{Teensy 4.1}, with a 4\,kHz motor interrupt that generates the modulated DShot commands and a 1\,kHz attitude, yaw and governor loop. Dedicated identification tools (phase sweeps, chirp and square-wave excitation at 1\,kHz, and MATLAB models of the test stand and of the yaw axis) were developed to find the modulation phase, the rotor dead zone, the usable amplitude range and stable controller gains. The vehicle achieves \textbf{stable hovering flight} with only two actuators, demonstrating that swashplateless cyclic control is a practical way to simplify custom aerial vehicles.
+\end{abstract}
+
+\section{Introduction}
+
+Rotorcraft control the direction of the rotor thrust by changing the pitch of each blade as it travels around the rotor disc. A blade that has a higher pitch on one side of the disc produces more lift on that side, and the resulting moment tilts the vehicle. In conventional helicopters, this \textit{cyclic} pitch variation, together with the \textit{collective} pitch that sets the total thrust, is produced by a \textbf{swashplate}: a non-rotating ring that is tilted and raised by servo actuators, and a rotating ring that transfers this motion through pitch links to the blade grips.
+
+The swashplate is a mature and very effective mechanism, but it is also one of the most complex parts of a helicopter. For custom aerial vehicles, research platforms and small unmanned rotorcraft, it introduces several problems:
+
+\begin{itemize}
+\item \textbf{Mechanical complexity:} a fixed and a rotating ring joined by a bearing, a spherical bearing on the shaft, anti-rotation guides, pitch links, blade grips and feathering bearings.
+\item \textbf{Manufacturing difficulty:} the parts require tight tolerances and low backlash. At small scale, the clearances, friction and servo resolution become comparable to the motions being controlled, and most parts cannot simply be 3D printed.
+\item \textbf{More actuators:} three or four servos (and their wiring, power supply, mounting and calibration) are needed for roll, pitch and collective, in addition to the main and tail motors.
+\item \textbf{Mass, failure points and maintenance:} every link, bearing and servo adds mass and is a possible point of wear or failure; vibration loosens linkages over time.
+\end{itemize}
+
+An alternative proposed in the literature is the \textbf{swashplateless, underactuated rotor} \cite{paulos2013,paulos2015}. Instead of changing the blade pitch with linkages, the speed of the main motor is varied slightly once per revolution. Passive hinges between the hub and the blades turn this speed variation into a once-per-revolution change of blade pitch, so the cyclic control comes from the motor that already drives the rotor. No servo, swashplate or pitch link is needed.
+
+This project applies the concept to a complete \textbf{single-rotor helicopter with a tail rotor}. The work covers the mechanical design of the rotor and airframe, the flight electronics, a firmware that synchronises the motor torque to the rotor angle, the control system for attitude, yaw and rotor speed, the identification tools used to measure the rotor behaviour, and flight tests.
+
+\begin{figure}[H]
+\centering
+ \includegraphics[width=1\linewidth]{fig1.png}
+\caption{The swashplateless single-rotor helicopter}
+\label{fig:heli}
+\end{figure}
+
+
+\section{Problem Statement}
+
+The objective of this project is to obtain \textbf{full flight control of a single-rotor helicopter using only two motors}: the main motor for thrust, roll and pitch, and the tail motor for yaw, without any servo actuator or swashplate.
+
+Fig.~\ref{fig:concept} compares the two approaches. In the conventional rotor, the cyclic and collective pitch pass through a chain of servos, linkages and bearings. In the swashplateless rotor, collective thrust is obtained by changing the rotor speed, and cyclic pitch is obtained by modulating the torque of the main motor.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, node distance=0.4cm]
+\node[font=\footnotesize\bfseries] (h1) at (0,0) {Conventional rotor};
+\node[font=\footnotesize\bfseries] (h2) at (4.4,0) {Swashplateless rotor};
+\node[blk, text width=3.4cm, below=0.3cm of h1] (a1) {3--4 servos + linkages};
+\node[blk, text width=3.4cm, below=of a1] (a2) {Swashplate: fixed and rotating ring, spherical bearing};
+\node[blk, text width=3.4cm, below=of a2] (a3) {Pitch links, blade grips, feathering bearings};
+\node[blk, text width=3.4cm, below=of a3] (a4) {Cyclic and collective blade pitch};
+\node[blk, text width=3.4cm, below=0.3cm of h2] (b1) {Main motor only (torque modulated once per revolution)};
+\node[blk, text width=3.4cm, below=of b1] (b2) {Hub speed ripple (no extra parts)};
+\node[blk, text width=3.4cm, below=of b2] (b3) {Two passive hinges skewed at 45$^\circ$};
+\node[blk, text width=3.4cm, below=of b3] (b4) {Cyclic blade pitch (collective through rotor speed)};
+\foreach \na/\nb in {a1/a2,a2/a3,a3/a4,b1/b2,b2/b3,b3/b4} \draw[arr] (\na) -- (\nb);
+\end{tikzpicture}}
+\caption{Signal path from actuator to blade pitch in a conventional and a swashplateless rotor}
+\label{fig:concept}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Actuators and moving parts for roll, pitch and thrust control}
+\label{tab:compare}
+\begin{tabularx}{\linewidth}{Xcc}
+\toprule
+ & \textbf{Swashplate} & \textbf{Our work} \\
+\midrule
+Servo actuators & 3--4 & 0 \\
+Motors (main + tail) & 2 & 2 \\
+Swashplate and pitch links & yes & no \\
+Bearings in the control path & many & 2 hinges \\
+Collective pitch & servo & rotor speed \\
+Extra sensor & -- & rotor encoder \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Removing the mechanism moves the difficulty into \textbf{sensing, timing and control}. The specific problems addressed are:
+
+\begin{enumerate}
+\item Measure the rotor angle accurately and modulate the main motor command in step with it at once per revolution (about 53\,Hz at 3200\,rpm).
+\item Find the \textbf{modulation phase}: the rotor angle at which the torque peak must be applied so that the moment acts in the desired direction.
+\item Identify and handle the \textbf{non-ideal behaviour} of the rotor: a dead zone caused by hinge friction, a limited usable modulation amplitude, and the dependence of these effects on rotor speed.
+\item Design stable \textbf{attitude, yaw and rotor-speed controllers}, together with the filtering, limits and failsafes needed for safe flight.
+\item Build the \textbf{tools} (logging, a host GUI, identification tests and MATLAB models) needed to test and tune the vehicle on a stand and in flight.
+\end{enumerate}
+
+\section{Foundation Ideas}
+\label{sec:found}
+
+This section explains, with simple physics, how a rotor without a swashplate can still be steered.
+
+\subsection{Thrust and Torque of a Rotor}
+
+For a rotor of radius $R$ turning at angular speed $\Omega$, the thrust and the aerodynamic torque are, to a first approximation \cite{leishman},
+\begin{equation}
+T = C_T\,\rho A\,(\Omega R)^2
+\end{equation}
+\begin{equation}
+Q = C_Q\,\rho A\,(\Omega R)^2 R
+\end{equation}
+where $\rho$ is the air density, $A=\pi R^2$ the disc area and $C_T$, $C_Q$ are coefficients that depend on the blade pitch. With fixed-pitch blades, the \textbf{thrust is set by the rotor speed}, so a governor that controls $\Omega$ also controls the height of the vehicle.
+
+\subsection{Angle of Attack and Blade Pitch}
+
+Each small section of a blade at radius $r$ behaves like a wing. It moves through the air with the speed $U_T=\Omega r$, while the air is pulled down through the rotor with the induced velocity $v_i$. The air therefore meets the blade slightly from above, at the inflow angle
+\begin{equation}
+\phi_{in} = \arctan\frac{v_i}{\Omega r}
+\end{equation}
+The \textbf{pitch} $\theta$ is the angle between the blade chord and the rotor plane; it is fixed by the geometry of the blade and its hinge. The \textbf{angle of attack} is the angle between the chord and the air actually flowing past the blade (Fig.~\ref{fig:aoa}):
+\begin{equation}
+\alpha = \theta - \phi_{in}
+\end{equation}
+For small angles the lift coefficient grows linearly with the angle of attack, $C_l=a\,\alpha$, and the lift of the blade section is
+\begin{equation}
+dL = \tfrac12\,\rho\,(\Omega r)^2\,c\,a\,(\theta-\phi_{in})\,dr
+\label{eq:dl}
+\end{equation}
+where $c$ is the chord and $a\approx2\pi$ per radian the lift slope. Two consequences are important for this project: a change of pitch $\Delta\theta$ changes the lift directly, and because the speed grows with $r$, most of the lift, and most of the effect of a pitch change, comes from the outer part of the blade.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+\draw[dashed, gray] (-3,0) -- (3.2,0) node[right]{rotor plane};
+\draw[gray, rotate=-12] (-2.3,0) -- (2.3,0);
+\draw[thick, fill=gray!25, rotate=-12] (0,0) ellipse (1.5 and 0.14);
+\draw[densely dashed, rotate=-6] (-3,0) -- (2.9,0);
+\draw[arr] (-3.0,0.315) -- (-1.9,0.2) node[pos=0.1, above]{relative air flow};
+\draw (2.0,0) arc[start angle=0, end angle=-12, radius=2.0];
+\node at (-6:1.75) {$\theta$};
+\draw (-6:2.6) arc[start angle=-6, end angle=-12, radius=2.6];
+\node at (-9:2.85) {$\alpha$};
+\draw (3.0,0) arc[start angle=0, end angle=-6, radius=3.0];
+\node at (-3:3.3) {$\phi_{in}$};
+\draw[arr] (0,0) -- (84:1.3) node[right]{lift $dL$};
+\draw[arr] (-1.0,1.05) -- (-1.0,0.55) node[pos=0, above]{inflow $v_i$};
+\draw[arr] (-0.3,-0.65) -- (-1.6,-0.65) node[left]{blade motion $\Omega r$};
+\end{tikzpicture}}
+\caption{Blade section: pitch $\theta$, inflow angle $\phi_{in}$ and angle of attack $\alpha$}
+\label{fig:aoa}
+\end{figure}
+
+\subsection{How a Swashplate Steers the Rotor}
+
+With a swashplate, the pitch of a blade at rotor angle (azimuth) $\psi$ is
+\begin{equation}
+\theta(\psi) = \theta_0 + \theta_{1c}\cos\psi + \theta_{1s}\sin\psi
+\end{equation}
+The collective pitch $\theta_0$ sets the thrust, and the cyclic terms $\theta_{1c}$, $\theta_{1s}$ make one side of the disc lift more than the other, producing a pitch or roll moment. The same effect can be obtained without a swashplate if the blade pitch can be made to vary once per revolution by another means.
+
+\subsection{Cyclic Pitch from Torque Modulation}
+
+The chain of effects used in this project is shown in Fig.~\ref{fig:chain}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, node distance=0.45cm]
+\node[blk, text width=5.8cm] (c1) {Main motor torque modulated once per revolution\\$\tau_m(\psi)=\tau_0+\Delta\tau\cos(\psi-\phi)$};
+\node[blk, text width=5.8cm, below=of c1] (c2) {Hub speeds up and slows down once per revolution\\$I_h\dot\Omega=\tau_m-Q$};
+\node[blk, text width=5.8cm, below=of c2] (c3) {Blades lag and lead on their hinges (inertia)\\$\zeta(\psi)$ driven by $\dot\Omega$};
+\node[blk, text width=5.8cm, below=of c3] (c4) {Skewed hinge turns lag into pitch\\$\Delta\theta=\zeta\tan\delta_3,\ \delta_3=45^\circ$};
+\node[blk, text width=5.8cm, below=of c4] (c5) {More lift on one side of the disc};
+\node[blk, text width=5.8cm, below=of c5] (c6) {Roll/pitch moment on the airframe, direction set by $\phi$};
+\foreach \na/\nb in {c1/c2,c2/c3,c3/c4,c4/c5,c5/c6} \draw[arr] (\na) -- (\nb);
+\end{tikzpicture}}
+\caption{How torque modulation becomes a cyclic moment}
+\label{fig:chain}
+\end{figure}
+
+\subsubsection{Hub speed ripple}
+
+The main motor drives the hub directly. If its torque is modulated as $\tau_m=\tau_0+\Delta\tau\cos(\psi-\phi)$ while the mean torque balances the aerodynamic torque, the hub obeys
+\begin{equation}
+I_h\,\dot\Omega = \tau_m - Q
+\end{equation}
+Using $\dot\psi=\Omega$, the speed ripple is
+\begin{equation}
+\Delta\Omega(\psi) = \frac{\Delta\tau}{I_h\,\Omega}\,\sin(\psi-\phi)
+\end{equation}
+The ripple is small (a fraction of a percent of the rotor speed), but the hub \textit{acceleration} $\dot\Omega$ follows the torque directly.
+
+\subsubsection{Blade lag on the hinge}
+
+Each blade is attached to the hub through a hinge that lets it rotate slightly backwards (lag) or forwards (lead) relative to the hub. Because of its inertia, a blade lags when the hub accelerates and leads when the hub decelerates. As a simple model,
+\begin{equation}
+I_\zeta\,\ddot\zeta + c_\zeta\,\dot\zeta + k_\zeta\,\zeta = -I_\zeta\,\dot\Omega
+\end{equation}
+where $\zeta$ is the lag angle. The restoring stiffness $k_\zeta$ comes mainly from centrifugal force and therefore grows with $\Omega^2$.
+
+\subsubsection{Skewed hinge: lag becomes pitch}
+
+The hinge axis is not vertical but skewed by $\delta_3=45^\circ$ towards the blade span. A rotation about such an axis is partly a lag motion and partly a rotation about the blade span, i.e. a pitch change:
+\begin{equation}
+\Delta\theta = \zeta\,\tan\delta_3 = \zeta
+\end{equation}
+The two hinges are mirrored, so that when one blade lags and pitches up on one side of the disc, the other blade, half a revolution later, also adds lift on that side. The blade pitch therefore varies once per revolution, exactly like the cyclic term of a swashplate.
+
+Fig.~\ref{fig:hingecmp} shows the difference between a normal lag hinge and the skewed hinge. A rotation about the hinge axis can be split into a component about the shaft direction (lag) and a component about the blade span (pitch). With a normal hinge, the axis is parallel to the shaft and the blade only lags, so the pitch, and therefore the angle of attack, does not change. With the hinge skewed by $\delta_3$, a lag of $\zeta$ comes with a pitch change of $\zeta\tan\delta_3$; at $45^\circ$ the two are equal.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+% normal hinge
+\draw[thick] (0,-0.1) -- (0,1.8) node[above]{shaft};
+\draw[fill=gray!25] (0.5,0.2) rectangle (3.0,0.45);
+\node[right] at (3.0,0.33) {blade};
+\fill (0.5,0.6) circle (1.5pt);
+\draw[arr, red!70!black] (0.5,0.6) -- (0.5,1.75) node[above]{hinge axis};
+\node[align=center] at (1.5,-0.55) {normal hinge:\\lag only, no pitch change};
+% skewed hinge
+\begin{scope}[xshift=4.6cm]
+\draw[thick] (0,-0.1) -- (0,1.8) node[above]{shaft};
+\draw[fill=gray!25] (0.5,0.2) rectangle (3.0,0.45);
+\node[right] at (3.0,0.33) {blade};
+\fill (0.5,0.6) circle (1.5pt);
+\draw[arr, red!70!black] (0.5,0.6) -- ++(45:1.4) node[above right]{hinge axis};
+\draw[densely dashed, arr, blue!70!black] (0.5,0.6) -- ++(0,0.99) node[left]{lag};
+\draw[densely dashed, arr, blue!70!black] (0.5,0.6) -- ++(0.99,0) node[below right]{pitch};
+\draw (0.5,1.0) arc[start angle=90, end angle=45, radius=0.4];
+\node at (0.78,1.18) {$\delta_3$};
+\node[align=center] at (1.5,-0.55) {skewed hinge ($\delta_3=45^\circ$):\\lag and pitch together};
+\end{scope}
+\end{tikzpicture}}
+\caption{Normal lag hinge and skewed hinge, seen in the plane of the shaft and the blade span}
+\label{fig:hingecmp}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{fig2.png}
+\caption{Rotor hub with passive skewed hinges}
+\label{fig:hinge}
+\end{figure}
+
+
+\subsection{From Cyclic Pitch to a Roll or Pitch Moment}
+
+When the pitch of each blade varies as $\Delta\theta\cos(\psi-\psi_0)$, the blade produces more lift while it passes one side of the disc and less on the opposite side. Integrating the lift change of Eq.~\eqref{eq:dl} over the blade and averaging over one revolution gives the moment of $N_b$ blades about the hub:
+\begin{equation}
+M = \frac{N_b}{16}\,\rho\,a\,c\,\Omega^2 R^4\,\Delta\theta
+\end{equation}
+The factor $R^4$ shows again that the outer part of the blade does most of the work.
+
+In a conventional rotor with flapping hinges, the cyclic pitch makes the blades flap and the whole rotor disc, together with its thrust vector, tilts. In this rotor the blades cannot flap; they are stiff in that direction and the disc stays perpendicular to the shaft. The thrust therefore stays \textbf{parallel to the shaft}, but its line of action is \textbf{shifted sideways} towards the side with more lift (Fig.~\ref{fig:thrustshift}). The shift $e$ follows from the moment and the thrust:
+\begin{equation}
+e = \frac{M}{T}
+\end{equation}
+A thrust $T$ acting at a distance $e$ from the centre of mass produces the roll (or pitch) moment $M=T\,e$ that tilts the helicopter. The direction of the shift, and therefore the axis of the moment, is set by the modulation phase $\phi$; its size is set by the modulation amplitude.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+% no cyclic
+\draw[thick] (-1.5,2) -- (1.5,2);
+\draw[thick] (0,0.6) -- (0,2);
+\draw[fill=gray!20, rounded corners=3pt] (-0.55,0.1) rectangle (0.55,0.6);
+\fill (0,0.35) circle (1.5pt);
+\node[font=\scriptsize] at (0.28,0.35) {CG};
+\foreach \xl in {-1.2,-0.6,0.6,1.2} \draw[arr, gray] (\xl,2) -- (\xl,2.5);
+\draw[arr, very thick] (0,2) -- (0,3.2) node[above]{$T$};
+\node at (0,-0.3) {no cyclic: $M=0$};
+% cyclic
+\begin{scope}[xshift=4.2cm]
+\draw[thick] (-1.5,2) -- (1.5,2);
+\draw[thick] (0,0.6) -- (0,2);
+\draw[fill=gray!20, rounded corners=3pt] (-0.55,0.1) rectangle (0.55,0.6);
+\fill (0,0.35) circle (1.5pt);
+\node[font=\scriptsize] at (0.28,0.35) {CG};
+\draw[arr, gray] (-1.2,2) -- (-1.2,2.22);
+\draw[arr, gray] (-0.6,2) -- (-0.6,2.36);
+\draw[arr, gray] (0.6,2) -- (0.6,2.64);
+\draw[arr, gray] (1.2,2) -- (1.2,2.78);
+\draw[arr, very thick] (0.45,2) -- (0.45,3.2) node[above]{$T$};
+\draw[<->] (0,1.78) -- (0.45,1.78) node[midway,below]{$e$};
+\draw[arr] ([shift={(0,0.35)}]20:0.95) arc[start angle=20, end angle=160, radius=0.95];
+\node at (1.35,1.05) {$M=T\,e$};
+\node at (0,-0.3) {cyclic: thrust shifted};
+\end{scope}
+\end{tikzpicture}}
+\caption{With cyclic pitch, the lift is larger on one side, the thrust stays parallel to the shaft but shifts by $e$, and a roll moment $M=Te$ acts about the centre of mass}
+\label{fig:thrustshift}
+\end{figure}
+
+\subsection{The Modulation Phase}
+
+The rotor angle at which the torque peak must occur to produce a moment in a chosen direction is called the \textbf{modulation phase} $\phi$. It is the sum of several contributions:
+\begin{equation}
+\phi = \phi_{geom} + \Omega\,T_e + \phi_{blade} + \{0,\ 180^\circ\}
+\end{equation}
+\begin{itemize}
+\item $\phi_{geom}$: where the encoder zero lies relative to the blades and to the IMU axes (fixed).
+\item $\Omega\,T_e$: the electrical delay $T_e$ of the ESC and motor, which turns into an angle that grows with rotor speed (about $18^\circ$ per millisecond at 3000\,rpm).
+\item $\phi_{blade}$: the phase of the blade lag response, set by the ratio between the lag natural frequency and the rotor speed.
+\item $0$ or $180^\circ$: the orientation of the hinges. A mirrored hinge flips the sign of the pitch--lag coupling. This was observed directly: after a hinge was replaced, the measured phase moved from $+35^\circ$ to about $-145^\circ$.
+\end{itemize}
+Because of the geometric term, the value of $\phi$ itself has no ``ideal'' value; it must be measured (Section~\ref{sec:sweep}).
+
+\subsection{Effect of Rotor Speed}
+
+The centrifugal stiffness grows with $\Omega^2$ while the forcing frequency grows with $\Omega$, so their ratio, and therefore $\phi_{blade}$, ideally does not change with rotor speed. The pitch swing per unit torque falls with $1/\Omega^2$, but the lift per degree of pitch grows with $\Omega^2$, so the \textbf{moment per unit modulation amplitude is ideally independent of rotor speed}. The measurements of Section~\ref{sec:ident} agree with this to within about 10\,\%.
+
+Friction in the hinges does not scale in the same way. Its contact force grows with the centrifugal load, while the drive from the torque modulation only depends on the amplitude. Below a threshold amplitude the blades do not move at all, which appears as a \textbf{dead zone}, and the threshold grows with rotor speed.
+
+\subsection{Yaw and Gyroscopic Effects}
+
+The main rotor torque $Q\propto\Omega^2$ must be balanced by the tail rotor thrust $T_t$ acting at the arm $\ell_t$:
+\begin{equation}
+T_t\,\ell_t = Q
+\end{equation}
+Since both thrust and torque grow with the square of their rotor speeds, the tail rotor speed must be proportional to the main rotor speed. The tail command needed to cancel the torque is therefore close to a straight line in $\Omega$, which is used as a \textbf{feed-forward} in the yaw controller. When the rotor accelerates, the motor must deliver extra torque $I_r\dot\Omega$, which the tail must also cancel.
+
+Finally, the spinning rotor has an angular momentum $\mathbf{H}=I_r\boldsymbol{\Omega}$. A body rate $\boldsymbol{\omega}$ about one horizontal axis then produces a gyroscopic moment $\mathbf{M}=\boldsymbol{\omega}\times\mathbf{H}$ about the other, coupling roll and pitch in flight \cite{padfield}.
+
+\section{Mechanical Design}
+
+\subsection{Airframe and Components}
+
+The vehicle is a conventional single-rotor layout with a two-bladed main rotor of 431\,mm diameter and a tail rotor on a 313\,mm boom. The main components are listed in Table~\ref{tab:components}. The all-up mass is 610\,g.
+
+\begin{table}[H]
+\centering
+\caption{Main components}
+\label{tab:components}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Function} & \textbf{Component} \\
+\midrule
+Flight controller & Teensy 4.1 (600\,MHz Cortex-M7) \\
+Main motor & Tarot MT4008, 330\,KV, DShot300 ESC \\
+Main rotor & 2 blades, 431\,mm, 45$^\circ$ skewed hinges \\
+Tail rotor & 2300\,KV motor, 5\,in propeller, 313\,mm arm \\
+Rotor angle & AS5047P magnetic encoder, 14 bit \\
+IMU & MPU6050, 1\,kHz, $\pm500^\circ$/s, $\pm8$\,g \\
+Receiver & FlySky FS-iA10B, PPM \\
+Battery & 4S LiPo, 15\,V \\
+Logging & on-board micro SD card \\
+Indication & RGB LED and buzzer \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{fig3.png}
+\caption{CAD model of the helicopter}
+\label{fig:cad}
+\end{figure}
+
+\subsection{Rotor Hub and Hinges}
+
+The hub is mounted directly on the motor bell, so the motor torque acts on the hub without any gear or belt. Each blade is connected to the hub through a single hinge whose axis is skewed by 45$^\circ$ from the rotor axis towards the blade span (Fig.~\ref{fig:hinge}). The hinges are mirrored between the two blades. The hinge must rotate freely under the small inertial loads of the modulation while carrying the full centrifugal load of the blade; its friction directly sets the dead zone of the cyclic control.
+
+\subsection{Rotor Angle Sensing}
+
+A diametrically magnetised magnet is fixed to the end of the motor shaft, and the AS5047P sensor is mounted on the frame facing it. The sensor gives the absolute rotor angle with 14-bit resolution (16384 counts per revolution) over SPI. Between two readings, the firmware predicts the rotor angle from the last reading and the measured speed:
+\begin{equation}
+\hat\psi(t) = \psi_{enc} + \Omega\,(t - t_{enc})
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{fig4.png}
+\caption{Rotor angle encoder}
+\label{fig:encoder}
+\end{figure}
+
+
+\subsection{Tail Rotor}
+
+The tail motor and propeller are mounted at the end of a 313\,mm boom. The tail rotor only produces thrust in one direction, so the tail command always stays above the minimum DShot value and yaw is controlled by increasing or decreasing the tail thrust around the value that balances the main rotor torque.
+
+\subsection{Test Benches}
+
+Two test benches were built so that each control axis could be tested safely before flight: a single-axis \textbf{pitch bench} for the cyclic control and a \textbf{yaw bench} for the tail rotor control. Their construction and the tests performed on them are described in Section~\ref{sec:benches}.
+
+\section{Electronics and Firmware Design}
+
+\subsection{Hardware Architecture}
+
+Fig.~\ref{fig:hw} shows the electronic architecture. The Teensy 4.1 reads the IMU over I$^2$C, the rotor encoder over SPI and the receiver as a PPM stream, and drives both ESCs with DShot300 digital commands. Telemetry is logged to the SD card and streamed over USB to a host GUI.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+\node[blk, minimum width=3.2cm, minimum height=3.3cm, fill=gray!10] (mcu) at (0,0) {\textbf{Teensy 4.1}\\600 MHz Cortex-M7\\[3pt]4 kHz motor ISR\\1 kHz control loop\\state machine\\and failsafes};
+\node[blk] (imu) at (-4.6,1.0) {MPU6050 IMU\\gyro + accel};
+\node[blk] (rx) at (-4.6,-1.0) {FS-iA10B\\RC receiver};
+\node[blk] (mesc) at (4.4,1.0) {Main ESC};
+\node[blk] (tesc) at (4.4,-1.0) {Tail ESC};
+\node[blk] (mmot) at (7.6,1.0) {MT4008 330 KV\\main motor};
+\node[blk] (tmot) at (7.6,-1.0) {2300 KV\\tail motor};
+\node[blk] (rot) at (11.0,1.0) {Main rotor\\2 blades, 45$^\circ$ hinges};
+\node[blk] (tail) at (11.0,-1.0) {Tail rotor\\5 in propeller};
+\node[blk] (enc) at (7.6,2.8) {AS5047P encoder\\14 bit, on the shaft};
+\node[blk] (bat) at (4.4,3.6) {4S LiPo\\15 V};
+\node[blk] (sd) at (-2.6,-3.0) {micro SD\\CSV log};
+\node[blk] (led) at (0,-3.0) {RGB LED\\+ buzzer};
+\node[blk] (pc) at (2.6,-3.0) {USB: Python\\GUI on PC};
+\draw[arr] (imu.east) -- node[above]{I$^2$C} (imu.east -| mcu.west);
+\draw[arr] (rx.east) -- node[above]{PPM} (rx.east -| mcu.west);
+\draw[arr] (mcu.east |- mesc.west) -- node[above]{DShot300} (mesc.west);
+\draw[arr] (mcu.east |- tesc.west) -- node[above]{DShot300} (tesc.west);
+\draw[arr] (mesc) -- node[above]{3-phase} (mmot);
+\draw[arr] (tesc) -- node[above]{3-phase} (tmot);
+\draw[arr] (mmot) -- (rot);
+\draw[arr] (tmot) -- (tail);
+\draw[dashed] (mmot.north) -- node[right]{magnet} (enc.south);
+\draw[arr] (enc.west) -| node[pos=0.25,above]{SPI} (mcu.north);
+\draw[arr, dashed] (bat.south) -- node[left, pos=0.25]{15 V to both ESCs} (mesc.north);
+\draw[arr] ($(mcu.south)+(-1.0,0)$) -- (sd.north);
+\draw[arr] (mcu.south) -- (led.north);
+\draw[{Latex[length=1.8mm]}-{Latex[length=1.8mm]}, semithick] ($(mcu.south)+(1.0,0)$) -- (pc.north);
+\end{tikzpicture}}
+\caption{Hardware architecture of the flight electronics}
+\label{fig:hw}
+\end{figure*}
+
+\subsection{Firmware Structure}
+
+The firmware is organised in three timing layers (Table~\ref{tab:tasks}). The time-critical part, the generation of the modulated motor command, runs in a 4\,kHz timer interrupt so that the rotor angle is never more than 0.25\,ms old when the command is computed. At 3200\,rpm this corresponds to about 5$^\circ$ of rotor angle, small compared to the modulation period.
+
+\begin{table}[H]
+\centering
+\caption{Firmware tasks}
+\label{tab:tasks}
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\textbf{Task} & \textbf{Rate} & \textbf{Content} \\
+\midrule
+Motor ISR & 4\,kHz & encoder read, angle prediction, cyclic modulation, DShot frames, overspeed cut \\
+Control & 1\,kHz & IMU, attitude filter, notch and low-pass filters, cyclic, yaw and governor loops \\
+Supervisor & loop & RC decoding, arming, state machine, failsafes, LED and buzzer \\
+Telemetry & 50/100\,Hz & USB stream to the GUI, CSV log on SD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The core of the swashplateless control is a single line in the motor interrupt (simplified):
+
+\begin{lstlisting}[language=C++, caption={Once-per-revolution modulation in the 4 kHz motor interrupt}]
+// predicted rotor angle (rad)
+float th = (encAngle + omega * dt) * 2*PI/16384;
+float v  = min(base, mainMax);
+v += ampR * cosf(th - phase)
+   + ampP * cosf(th - phase - pitchShift);
+mainOut = constrain(v + 0.5f, DSHOT_MIN, DSHOT_MAX);
+\end{lstlisting}
+
+\subsection{Attitude Estimation}
+
+The roll and pitch angles are estimated with a Mahony complementary filter \cite{mahony}. The gyro is integrated at 1\,kHz, and the accelerometer slowly corrects the drift. While the rotor turns, the accelerometer gain is reduced and samples that differ strongly from 1\,g are ignored, because the vibration and the cyclic modulation shake the airframe.
+
+\subsection{State Machine and Safety}
+
+The firmware runs a state machine with the states BOOT, CALIBRATING, READY, NO\_RC, ARMED\_RC, ARMED\_GUI and FAILSAFE. The motors can only run in an armed state. The following failsafes are implemented:
+\begin{itemize}
+\item \textbf{RC loss in flight:} the helicopter levels and the governor ramps the rotor down over a set time instead of cutting the motor.
+\item \textbf{Tilt limit:} motors are stopped if roll or pitch exceed a limit for 0.2\,s.
+\item \textbf{Yaw runaway:} motors are stopped if the yaw rate stays above a limit, which catches a wrong tail direction.
+\item \textbf{Overspeed:} the motor interrupt cuts the main motor above a set rotor speed.
+\item \textbf{GUI heartbeat:} bench runs from the GUI stop if the heartbeat is lost.
+\end{itemize}
+The LED colour and buzzer patterns indicate every state and event.
+
+\section{Control System Design}
+
+\subsection{Overall Architecture}
+
+The control system has three parts (Fig.~\ref{fig:ctrl}): a rotor-speed governor that sets the mean main motor command $u_b$, a cascaded attitude controller that computes the cyclic amplitudes $A_r$ and $A_p$ for roll and pitch, and a cascaded yaw controller that drives the tail rotor. The attitude and yaw loops run at 1\,kHz; the cyclic amplitudes are turned into the modulated motor command in the 4\,kHz interrupt.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize]
+% rotor speed governor
+\node[blk] (thr) at (0,3.3) {Throttle stick\\+ curve};
+\node[sum] (s1) at (1.8,3.3) {};
+\node[blk] (gov) at (3.6,3.3) {Governor\\FF + PI};
+% roll / pitch cascade
+\node[blk] (cs) at (0,0) {Roll / pitch\\sticks};
+\node[sum] (s2) at (1.8,0) {};
+\node[blk, minimum width=1.5cm] (ang) at (3.2,0) {Angle P\\$K_\vartheta$};
+\node[sum] (s3) at (4.7,0) {};
+\node[blk] (rate) at (6.3,0) {Rate PI(D)\\$K_p,K_i,K_d$};
+\node[blk, minimum width=2.3cm] (lim) at (8.75,0) {Amplitude limit\\+ dead-zone comp.};
+\node[blk, minimum width=1.6cm, minimum height=0.7cm] (nf) at (4.7,-1.6) {Notch 1P, 2P\\+ low-pass};
+% modulator, actuators, vehicle
+\node[blk, minimum width=3.4cm, minimum height=1.6cm, fill=gray!10] (mod) at (12.1,1.0) {1/rev modulator (4 kHz)\\$u=u_b+A_r\cos(\psi-\phi)$\\$+A_p\cos(\psi-\phi-90^\circ)$};
+\node[blk] (mesc) at (15.4,1.0) {Main ESC\\+ motor};
+\node[blk, minimum width=2.2cm, minimum height=5.4cm, fill=gray!10] (plant) at (18.2,-1.2) {Rotor with\\skewed hinges\\+ airframe\\dynamics};
+\node[blk] (enc) at (18.2,2.9) {AS5047P\\encoder};
+\node[blk] (imu) at (18.2,-5.6) {MPU6050 IMU\\+ Mahony filter};
+% yaw cascade
+\node[blk] (ys) at (0,-3.5) {Yaw\\stick};
+\node[sum] (s4) at (1.8,-3.5) {};
+\node[blk, minimum width=1.5cm] (hdg) at (3.2,-3.5) {Heading P\\$K_\chi$};
+\node[sum] (s5) at (4.7,-3.5) {};
+\node[blk] (yrate) at (6.3,-3.5) {Yaw rate PI\\$K_{pr},K_{ir}$};
+\node[sum] (s6) at (8.75,-3.5) {};
+\node[blk, minimum width=2.6cm] (ff) at (8.75,-5.3) {Feed-forward\\$k_{ff}\,\Omega+u_0$ (+ spin-up)};
+\node[blk, minimum width=1.6cm, minimum height=0.7cm] (lpf) at (4.7,-5.2) {Low-pass};
+\node[blk] (tesc) at (15.4,-3.5) {Tail ESC\\+ tail rotor};
+% governor paths
+\draw[arr] (thr.east) -- (s1.west);
+\draw[arr] (s1.east) -- node[above]{$e_\Omega$} (gov.west);
+\draw[arr] (gov.east) -| node[pos=0.25,above]{$u_b$} ($(mod.north)+(-0.9,0)$);
+\draw[arr] (enc.west) -| node[pos=0.25,above]{$\psi$} ($(mod.north)+(0.9,0)$);
+\draw[arr] (enc.north) -- ++(0,0.9) -| node[pos=0.25,above]{$\Omega$} (s1.north);
+\node[font=\scriptsize] at ($(s1.north)+(0.2,0.3)$) {$-$};
+% attitude paths
+\draw[arr] (cs.east) -- node[above]{$\vartheta^*$} (s2.west);
+\draw[arr] (s2.east) -- (ang.west);
+\draw[arr] (ang.east) -- node[above]{$\omega^*$} (s3.west);
+\draw[arr] (s3.east) -- (rate.west);
+\draw[arr] (rate.east) -- (lim.west);
+\draw[arr] (lim.east) -| node[pos=0.25,below]{$A_r,\,A_p$} ($(mod.south)+(-0.9,0)$);
+\draw[arr] ($(s2.south)+(0,-1.0)$) node[below]{$\hat\vartheta$} -- node[pos=0.7,right]{$-$} (s2.south);
+\draw[arr] (nf.north) -- node[pos=0.6,right]{$-$} (s3.south);
+\draw[arr] ($(nf.south)+(0,-0.6)$) node[below]{$\omega$} -- (nf.south);
+% actuators and plant
+\draw[arr] (mod.east) -- node[above]{DShot} (mesc.west);
+\draw[arr] (mesc.east) -- (mesc.east -| plant.west);
+\draw[arr, dashed] (plant.north) -- node[right]{shaft} (enc.south);
+\draw[arr] (plant.south) -- (imu.north);
+\draw[arr] (imu.west) -- ++(-1.6,0) node[left, align=right]{$\hat\vartheta,\ \omega,\ \hat\chi,\ r$\\to the summing junctions};
+% yaw paths
+\draw[arr] (ys.east) -- node[above]{$\chi^*$} (s4.west);
+\draw[arr] (s4.east) -- (hdg.west);
+\draw[arr] (hdg.east) -- node[above]{$r^*$} (s5.west);
+\draw[arr] (s5.east) -- (yrate.west);
+\draw[arr] (yrate.east) -- node[above]{$u_r$} node[pos=0.88,above]{$-$} (s6.west);
+\draw[arr] (ff.north) -- node[pos=0.7,right]{$+$} (s6.south);
+\draw[arr] (s6.east) -- node[above]{DShot} (tesc.west);
+\draw[arr] (tesc.east) -- (tesc.east -| plant.west);
+\draw[arr] ($(s4.south)+(0,-1.0)$) node[below]{$\hat\chi$} -- node[pos=0.7,right]{$-$} (s4.south);
+\draw[arr] (lpf.north) -- node[pos=0.6,right]{$-$} (s5.south);
+\draw[arr] ($(lpf.south)+(0,-0.6)$) node[below]{$r$} -- (lpf.south);
+\end{tikzpicture}}
+\caption{Control architecture: rotor-speed governor (top), roll/pitch cascade with once-per-revolution modulation (middle) and yaw cascade with feed-forward (bottom)}
+\label{fig:ctrl}
+\end{figure*}
+
+\subsection{Rotor-Speed Governor}
+
+The throttle stick is mapped to a rotor-speed setpoint $\Omega^*$ through a curve that passes through the hover point and is flattened around it for fine height control. With $s$ the stick position relative to hover ($-1$ at the bottom, $0$ at hover, $+1$ at full stick) and $f$ the flattening factor,
+\begin{equation}
+v = (1-f)\,s + f\,s^3
+\end{equation}
+\begin{equation}
+\Omega^* = \Omega_h + v\,(\Omega_{max}-\Omega_h)\quad (s>0)
+\end{equation}
+and similarly towards the minimum speed for $s<0$. The setpoint is rate-limited to 600\,rpm/s for smooth spool-up. The governor combines a feed-forward with a PI correction:
+\begin{equation}
+u_b = k_g\,\Omega^* + u_{g0} + K_{pg}\,e_\Omega + K_{ig}\!\int e_\Omega\,dt
+\end{equation}
+with $e_\Omega=\Omega^*-\Omega$. The feed-forward provides most of the command, so the PI part only corrects small errors. The integral is held when the output saturates.
+
+\subsection{Attitude Control (Cyclic)}
+
+Roll and pitch each use a cascade of an angle loop and a rate loop:
+\begin{equation}
+\omega^* = \mathrm{sat}\big(K_\vartheta\,(\vartheta^*-\hat\vartheta)\big)
+\end{equation}
+\begin{equation}
+A = K_p\,e_\omega + K_i\!\int e_\omega\,dt - K_d\,\dot\omega_f,\qquad e_\omega=\omega^*-\omega_f
+\end{equation}
+where $\omega_f$ is the filtered body rate. The derivative acts on the measurement only, so setpoint steps do not cause a kick.
+
+\subsubsection{Rate filtering}
+
+The torque modulation itself shakes the airframe at once and twice per revolution (1P and 2P, about 53 and 106\,Hz in hover). If this vibration reached the controller, it would be amplified back into the modulation. The gyro is therefore passed through two notch filters that follow the rotor speed (at 1P and 2P, quality factor 3), followed by a second-order low-pass filter at 20\,Hz. The filters are biquads updated every 50\,ms with the measured rotor speed.
+
+\subsubsection{Amplitude limit}
+
+The roll and pitch amplitudes form a vector, which is limited as a whole so that the direction of the moment is preserved. The limit depends on the mean motor command:
+\begin{equation}
+|A| \le A_{lim} = \min\big(A_{max},\ \beta\,(u_b-48)\big)
+\end{equation}
+with $\beta$ between 0.45 and 0.6. Without this limit, a large amplitude at a low throttle drives the motor command to its minimum during part of each revolution, which distorts the modulation; and above roughly half of the throttle the rotor was observed to lose speed and authority (Section~\ref{sec:ident}). The integrators are held while the vector is limited (anti-windup).
+
+\subsubsection{Why the rotor has a dead zone}
+
+The bench tests (Section~\ref{sec:ident}) showed that the rotor hardly responds to small cyclic amplitudes: below a threshold, the blades do not swing on their hinges and no cyclic pitch is produced. This dead zone comes from two effects that both grow with rotor speed.
+
+\paragraph{Centrifugal load and hinge friction.}
+Each blade, of mass $m_b$ with its centre of mass at radius $r_g$, pulls outwards on its hinge with the centrifugal force
+\begin{equation}
+F_c = m_b\,r_g\,\Omega^2
+\end{equation}
+This force presses the hinge pin against its bushing. With a friction coefficient $\mu$ and a pin radius $r_p$, the friction torque that the blade must overcome before it can rotate on the hinge is approximately
+\begin{equation}
+\tau_f \approx \mu\,r_p\,F_c = \mu\,r_p\,m_b\,r_g\,\Omega^2
+\end{equation}
+The thrust carried by the hinge adds to this load, and it also grows with $\Omega^2$.
+
+\paragraph{The drive available from the modulation.}
+The blade is driven only by its own inertia: when the hub accelerates, the blade tends to stay behind. With a modulation amplitude $A$ (in motor command units) and a torque gain $\kappa$ of the motor, the hub acceleration is $\dot\Omega\approx\kappa A/I_h$, and the torque that tries to swing the blade about its hinge is
+\begin{equation}
+\tau_d \approx I_\zeta\,\dot\Omega \approx \frac{I_\zeta\,\kappa}{I_h}\,A
+\end{equation}
+This drive depends on the amplitude but \textit{not} on the rotor speed.
+
+\paragraph{Threshold.}
+The blade only starts to move when the drive exceeds the friction, $\tau_d>\tau_f$, i.e. when
+\begin{equation}
+A > A_{dz} \approx \frac{\mu\,r_p\,m_b\,r_g\,I_h}{\kappa\,I_\zeta}\,\Omega^2
+\end{equation}
+The dead zone therefore grows with rotor speed. Above the threshold, part of the drive is still spent on friction, so only the part $A-A_{dz}$ produces cyclic pitch.
+
+\paragraph{Centrifugal restoring force.}
+Centrifugal force also acts as a spring that pulls a lagged blade back to its neutral position, and the propeller moment of the blade pulls its pitch back towards zero. Both grow with $\Omega^2$, so for the same amplitude the blade swing, and therefore the cyclic pitch change, becomes smaller as the rotor speeds up ($\Delta\theta\propto A/\Omega^2$). The lift produced per degree of pitch grows with $\Omega^2$ as well, which is why the moment per unit amplitude stays nearly constant once the blades move. The combination of a higher restoring force and higher friction at high speed makes it harder for the blades to reach the commanded cyclic amplitude.
+
+\paragraph{Measured behaviour.}
+The identified dead zone grew from 132 units at 2076\,rpm to 186 units at 3099\,rpm (Table~\ref{tab:stand}), i.e. it increases with rotor speed. The growth is slower than $\Omega^2$, roughly in proportion to the main motor command, which suggests that part of the friction does not scale with speed (pin preload, friction in the test bench). For control, the dead zone has two consequences:
+\begin{itemize}
+\item an oscillating command of amplitude $A$ only sees a fraction of the rotor gain,
+\begin{equation}
+N = 1-\frac{2}{\pi}\left(\arcsin\rho+\rho\sqrt{1-\rho^2}\right),\qquad \rho=\frac{A_{dz}}{A}
+\end{equation}
+so the loop gain changes with the size of the command;
+\item near level flight the command is small, so the loop is effectively open until the integrator has built up enough amplitude to pass the dead zone; it then overshoots, which can lead to a slow limit cycle.
+\end{itemize}
+
+\subsubsection{Dead-zone compensation}
+
+To counter the hinge friction, the amplitude magnitude is increased smoothly:
+\begin{equation}
+A_c = A + d\,\frac{A}{|A|+W},\qquad d=\gamma\,(u_b-48)
+\end{equation}
+For large commands this adds the dead-zone width $d$, while the blending width $W$ (40 units) prevents the compensation from jumping between $\pm d$ when the command is close to zero. Because the measured dead zone grows with the main motor command, the compensation $d$ is scaled with $u_b$ rather than fixed, with $\gamma\approx0.15$, slightly below the measured ratio of 0.18--0.22 so that the compensation never overshoots the real dead zone.
+
+\subsubsection{Mapping to the rotor}
+
+The limited amplitudes are sent to the motor interrupt, which adds the modulation to the governor command:
+\begin{equation}
+u(\psi) = u_b + A_r\cos(\psi-\phi) + A_p\cos(\psi-\phi-90^\circ)
+\end{equation}
+The phase may be scheduled with rotor speed as $\phi(\Omega)=\phi_{ref}+k_\phi(\Omega-\Omega_{ref})$. The cyclic is switched on above 2000\,rpm and stays on until the speed drops below 1500\,rpm, and it fades in over 0.5\,s to avoid a kick at engagement.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, x=1.25cm, y=1cm]
+\draw[->] (0,0) -- (6.4,0) node[right]{$\psi$};
+\draw[->] (0,0) -- (0,2.3) node[above]{$u$};
+\draw[dashed] (0,1.2) node[left]{$u_b$} -- (6,1.2);
+\draw[thick, smooth, samples=73, domain=0:360] plot ({\x/60}, {1.2+0.7*cos(\x-234)});
+\draw[densely dotted] (3.9,0) -- (3.9,1.9);
+\node[above] at (3.9,1.95) {$\phi$};
+\foreach \xp/\lab in {0/0,1.5/90,3/180,4.5/270,6/360} \draw (\xp,0.05) -- (\xp,-0.05) node[below]{\lab$^\circ$};
+\draw[<->] (4.3,1.2) -- (4.3,1.9) node[midway,right]{$A$};
+\end{tikzpicture}}
+\caption{Main motor command over one revolution for a pure pitch command ($\phi=-126^\circ\equiv234^\circ$)}
+\label{fig:mod}
+\end{figure}
+
+\subsection{Yaw Control}
+
+The yaw axis uses a heading-hold cascade. The heading error gives a yaw-rate setpoint, and a PI loop on the filtered yaw rate $r_f$ gives a correction $u_r$:
+\begin{equation}
+r^* = K_\chi\,\mathrm{wrap}(\chi^*-\hat\chi) + r_{stick}
+\end{equation}
+\begin{equation}
+u_r = s_\Omega\big(K_{pr}\,e_r + K_{ir}\!\int e_r\,dt\big),\qquad e_r=r^*-r_f
+\end{equation}
+The tail command is the feed-forward minus this correction:
+\begin{equation}
+u_t = k_{ff}\sqrt{\Omega^2+A_s\,\dot\Omega^*} + u_0 - u_r
+\end{equation}
+The square root term adds the spin-up torque while the rotor accelerates, using the slope of the governor setpoint $\dot\Omega^*$, which is known in advance and free of measurement noise. The tail authority grows with rotor speed, so the gains are scaled by $s_\Omega=\Omega_s/\Omega$ (gain scheduling).
+
+\subsection{Altitude Hold}
+
+An altitude hold was added using a downward-facing VL53L1X time-of-flight laser rangefinder (a single-point lidar) mounted under the airframe (Fig.~\ref{fig:sen}). The measured distance to the floor is combined with the vertical acceleration from the IMU in an estimator, which gives a smooth height $h$ and climb rate $v_z$.
+
+When the hold is switched on, the throttle stick no longer sets the rotor speed directly. With the stick near the centre (40--60\,\%), the helicopter holds its current height; moving it up or down commands a climb or descent rate. Two cascaded loops compute the required vertical acceleration:
+\begin{equation}
+v_z^* = K_h\,(h^*-h),\qquad a^* = K_v\,(v_z^*-v_z)
+\end{equation}
+Because the thrust of the fixed-pitch rotor grows with the square of its speed, the acceleration is turned into a rotor-speed setpoint for the governor, corrected for the tilt of the helicopter:
+\begin{equation}
+\Omega^* = \Omega_{hov}\sqrt{\frac{1+a^*/g}{\cos\vartheta_r\cos\vartheta_p}}
+\end{equation}
+where the hover speed $\Omega_{hov}$ is learned by an integral term during flight.
+
+For safety, the hold only engages from a steady hover, limits the height to 1.5\,m, slows the descent near the floor, and hands control back to the pilot if the rangefinder signal is lost or jumps.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{sen.jpeg}
+\caption{VL53L1X time-of-flight rangefinder used for altitude hold}
+\label{fig:sen}
+\end{figure}
+
+\subsection{Discrete Implementation}
+
+All loops run at 1\,kHz with forward-Euler integration. Filters are implemented as biquads in direct form II transposed. Integrators are clamped and held when the output saturates. Gain scheduling scales only the input to the integrator, never its stored value, so changes of rotor speed do not cause jumps in the output.
+
+\section{System Identification and Tuning}
+\label{sec:ident}
+
+Because the rotor behaviour depends on friction, hinge geometry and motor dynamics that cannot be predicted accurately, the controller was designed from measurements. Two test benches and several tools in the firmware, the GUI and MATLAB were built for this purpose.
+
+\subsection{Test Benches}
+\label{sec:benches}
+
+Testing a new control principle directly in free flight is risky: a wrong phase, a wrong tail direction or an unstable gain would immediately crash the vehicle. Each axis was therefore first tested on a bench that frees only that axis and locks the others.
+
+\subsubsection{Pitch Test Bench}
+
+On the pitch bench, the helicopter is mounted on a horizontal pivot through its centre of mass, so that it can only rotate in pitch; roll and yaw are locked. The main rotor runs at flight speed while the cyclic control is tested. The pivot and the mounting make the bench behave like a lightly damped pendulum (natural frequency about 0.8\,Hz, damping ratio about 0.2), which is included in the stand model below.
+
+The pitch bench was used for:
+\begin{itemize}
+\item \textbf{Phase sweeps} to find the modulation phase $\phi$.
+\item \textbf{Open-loop amplitude steps} at two amplitudes per rotor speed, to measure the control power and the dead zone.
+\item \textbf{Chirp and square-wave excitation} recorded at 1\,kHz, to measure the delay and the vibration seen by the gyro.
+\item \textbf{Closed-loop angle steps} ($\pm5^\circ$ and $\pm10^\circ$), to tune the angle and rate gains and to validate the simulation.
+\end{itemize}
+Because roll is locked, the bench measures the pitch phase only; the roll phase follows from it by $\pm90^\circ$. The gyroscopic coupling between roll and pitch cannot be observed on this bench.
+
+\begin{figure}[H]
+\centering
+ \includegraphics[width=1\linewidth]{fig5.png}
+\caption{Pitch test bench}
+\label{fig:pitchbench}
+\end{figure}
+
+\subsubsection{Yaw Test Bench}
+
+On the yaw bench, the helicopter is mounted on a vertical bearing so that it can only rotate in yaw; roll and pitch are locked. The main rotor runs at hover speed, so the main rotor torque acts on the bench exactly as in flight, and the tail rotor has to cancel it. The yaw axis was tuned in the following order:
+\begin{enumerate}
+\item \textbf{Tail direction:} with the yaw loop open, the tail command is raised slowly. The direction in which the nose turns sets the sign of the tail action (\texttt{tailDir}), which must be correct before the loop is closed; a wrong sign is caught by the yaw-runaway failsafe.
+\item \textbf{Static feed-forward:} at several main rotor speeds, the tail command at which the yaw rate is zero is recorded. A straight line through these points gives $k_{ff}$ and $u_0$ (Section~\ref{sec:found}).
+\item \textbf{Spin-up feed-forward:} during spool-up, the extra tail command needed while the rotor accelerates is fitted to obtain the spin-up term $A_s$.
+\item \textbf{Rate loop:} with the integral and derivative gains at zero, the rate gain is raised until the yaw rate starts to oscillate and then halved; the integral gain is then added until the rate holds without drift.
+\item \textbf{Heading loop:} the heading gain is raised until a $30^\circ$ heading step overshoots by about 5--10\,\%.
+\end{enumerate}
+The bearing adds friction and the bench changes the yaw inertia, so the gains from the bench were a starting point; the final values were refined from flight logs (Section~\ref{sec:yawid}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{yawbech.jpeg}
+\caption{Yaw test bench}
+\label{fig:yawbench}
+\end{figure}
+
+\subsection{Host GUI}
+
+A Python GUI (Tkinter) connects to the flight controller over USB. It has tabs for the IMU, RC, motors, yaw, cyclic, flight and governor settings, logging and parameters, shows live plots of every loop, and runs the identification tests. All parameters can be changed and saved to EEPROM without reprogramming. Logs on the SD card can be downloaded directly from the GUI.
+
+\begin{figure}[H]
+\centering
+ \includegraphics[width=1\linewidth]{fig6.png}
+\caption{Host GUI for testing and tuning}
+\label{fig:gui}
+\end{figure}
+
+
+\subsection{Phase Identification}
+\label{sec:sweep}
+
+The phase sweep applies short cyclic pulses of fixed amplitude at $N$ evenly spaced phases $\phi_i$, each followed by the opposite phase to cancel drift, and records the change of body rate $\Delta q_i$ during each pulse. The response follows the first harmonic
+\begin{equation}
+\Delta q_i \approx K\cos(\phi_i-\phi_p)
+\end{equation}
+which is fitted as
+\begin{equation}
+\hat C = \frac{2}{N}\sum_i \Delta q_i\,e^{-j\phi_i},\qquad \phi_p=\arg \hat C
+\end{equation}
+On the pitch stand this gave the pitch phase, from which the roll phase follows by $\pm90^\circ$. Flight tests confirmed the value of $\phi=-126^\circ$ at about 3000\,rpm, which gave less roll--pitch cross-coupling in flight than the neighbouring values.
+
+\subsection{Stand Model}
+
+For loop design, the pitch stand is described by
+\begin{equation}
+\ddot\vartheta = b\,\mathrm{DZ}\big(A(t-T_d)\big) - c\,\dot\vartheta - k\,(\vartheta-\vartheta_0)
+\end{equation}
+\begin{equation}
+\mathrm{DZ}(A) = \mathrm{sign}(A)\,\max(|A|-a_{dz},\,0)
+\end{equation}
+where $b$ is the control power beyond the dead zone $a_{dz}$, $c$ and $k$ are the damping and spring of the stand, and $T_d$ is the delay. The parameters were fitted to open-loop amplitude steps at two amplitudes per rotor speed (one amplitude cannot separate the dead zone from the control power), and to 1\,kHz chirp recordings made with a dedicated firmware test. The fitted values are given in Table~\ref{tab:stand}.
+
+\begin{table}[H]
+\centering
+\caption{Identified stand model}
+\label{tab:stand}
+\begin{tabularx}{\linewidth}{Xcc}
+\toprule
+ & \textbf{2076 rpm} & \textbf{3099 rpm} \\
+\midrule
+Main command $u_b$ & 655 & 1070 \\
+Control power $b$ (deg/s$^2$ per unit) & 0.76 & 0.70 \\
+Dead zone $a_{dz}$ & 132 & 186 \\
+Dead zone / main command & 0.22 & 0.18 \\
+Stand natural frequency & 0.84\,Hz & 0.80\,Hz \\
+Stand damping ratio & 0.16 & 0.18 \\
+Model fit & 84\,\% & 84\,\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The control power per unit amplitude is almost the same at both speeds, as expected from Section~\ref{sec:found}, while the dead zone grows with the throttle. This allows the dead-zone compensation and the amplitude limit to be scaled with the main command.
+
+\subsection{Observed Non-linearities}
+
+Three effects shaped the final design:
+\begin{itemize}
+\item \textbf{Dead zone:} below about 0.2 times the main command the rotor hardly responds, so small commands do nothing and larger ones suddenly do. High rate gains then cause chatter around level, while low gains feel unresponsive.
+\item \textbf{Authority limit:} above roughly half the main command, the rotor loses speed (for example from 3210 to 3050\,rpm within 0.3\,s at an amplitude of 633) and the pitch response \textit{decreases}. An amplitude of 500 gave $+7.5^\circ$ in open loop without speed loss, while 633 gave only $+2.5^\circ$. The amplitude limit $\beta$ keeps the controller below this region.
+\item \textbf{Vibration feedback:} with a rate gain of 35 at low rotor speed, a 34\,Hz airframe vibration was amplified into cyclic chatter of about $\pm500$ units. This was removed by the 20\,Hz rate filter, lower rate gains and enabling the cyclic only above 2000\,rpm.
+\end{itemize}
+
+\subsection{Simulation and Validation}
+
+A MATLAB simulation of the complete firmware cascade (filters, PI loops, anti-windup, limits, dead-zone compensation and the identified stand) was used to check stability margins and to design the gains. Replaying recorded closed-loop tests with the same setpoints and limits, the model reproduced the measured pitch angle with a fit of 76--90\,\% where the rotor speed was steady. It did not reproduce the steps where the rotor lost speed, which confirmed that the speed loss, not the controller, limited those steps.
+
+\subsection{Yaw Identification from Flight Logs}
+\label{sec:yawid}
+
+The yaw axis was identified from hover flights by fitting
+\begin{equation}
+\dot r = -a\,u_{t,f}(t-T_d) - d_r\,r + g\,u_b + c_0
+\end{equation}
+where $u_{t,f}$ is the tail command passed through a first-order lag $\tau_t$ that represents the tail motor. The best fit ($R^2=0.81$) gave $a\approx7.9$\,deg/s$^2$ per unit, $\tau_t\approx40$\,ms and $T_d\approx10$\,ms. With this model, the first yaw gains had a crossover of 3.9\,Hz and only about $20^\circ$ of phase margin, and predicted a resonance near 4\,Hz. This matched the 3.5\,Hz yaw oscillation seen in the flight logs. The retuned gains in Table~\ref{tab:yaw} give a predicted crossover of 2.2\,Hz with about $45^\circ$ of phase margin.
+
+The same logs showed that the yaw feed-forward requested about 528 units of tail at 3200\,rpm while the helicopter actually used about 330, so the integrator carried the difference and was often near its limit. The feed-forward slope was reduced accordingly. The governor feed-forward was corrected in the same way, from the measured main command of about 1050 at 3200\,rpm.
+
+\begin{table}[H]
+\centering
+\caption{Yaw and governor tuning from flight data}
+\label{tab:yaw}
+\begin{tabularx}{\linewidth}{Xcc}
+\toprule
+\textbf{Parameter} & \textbf{Before} & \textbf{After} \\
+\midrule
+Yaw rate P & 4.5 & 2.0 \\
+Yaw rate I & 17 & 5 \\
+Heading P & 4.6 & 3.0 \\
+Tail FF slope $k_{ff}$ & 0.15 & 0.088 \\
+Spin-up FF $A_s$ & 10000 & 5000 \\
+Crossover (model) & 3.9\,Hz & 2.2\,Hz \\
+Phase margin (model) & $20^\circ$ & $45^\circ$ \\
+\midrule
+Governor FF $k_g$ & 0.55 & 0.37 \\
+Governor FF offset $u_{g0}$ & $-300$ & $-130$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Experimental Results}
+
+\subsection{Stand Tests}
+
+With the final cyclic gains (angle P 3, rate P 22), a step of the pitch setpoint from $0^\circ$ to $-10^\circ$ reached 90\,\% of the step in 1.2--1.4\,s with 1--4\,\% overshoot, and the level attitude was held within about $\pm0.2^\circ$. Nose-up steps were limited by the stand: holding a pitched attitude against its spring used a large part of the available amplitude.
+
+\subsection{Hover Flights}
+
+Table~\ref{tab:flight} summarises a 43\,s hover flight. The helicopter held its attitude with only the main and tail motors, at a rotor speed of about 3200\,rpm controlled by the governor.
+
+\begin{table}[H]
+\centering
+\caption{Hover flight summary (43\,s)}
+\label{tab:flight}
+\begin{tabularx}{\linewidth}{Xc}
+\toprule
+\textbf{Quantity} & \textbf{Value} \\
+\midrule
+Rotor speed & $3170\pm130$\,rpm \\
+Main command $u_b$ & about 1050 \\
+Roll angle (mean, std) & $-2.6^\circ$, $2.0^\circ$ \\
+Pitch angle (mean, std) & $-2.1^\circ$, $1.6^\circ$ \\
+Heading error (std) & 4.7--$8.4^\circ$ \\
+Cyclic trim (pitch, roll) & $+320$, $-130$ \\
+Tail command (mean) & about 330 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The constant cyclic trim of about 350 units shows that the centre of gravity is not exactly under the rotor shaft; moving it would reduce the hinge motion needed to hover and leave more amplitude for manoeuvres.
+
+\subsection{Thrust Measurement}
+
+The thrust of the main rotor was measured over its operating speed range (Fig.~\ref{fig:thrust}). As expected from Section~\ref{sec:found}, the thrust grows approximately with the square of the rotor speed, $T\propto\Omega^2$. The hover speed of about 3200\,rpm is the speed at which the rotor thrust equals the 610\,g weight of the helicopter. The hinges also increase the effective span of the rotor: each blade root is offset from the shaft by the length of its hinge, so every blade section sits at a larger radius. Since the tangential velocity of a blade section is $U_T=\Omega r$, the blades experience a higher tangential velocity than the same blades mounted at the centre, and because the lift grows with $U_T^2$, the rotor produces more thrust at the same rotor speed (Section~\ref{sec:limits}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{thrust.jpeg}
+\caption{Measured main rotor thrust versus rotor speed}
+\label{fig:thrust}
+\end{figure}
+
+\section{Limitations}
+\label{sec:limits}
+
+\subsection{Hardware Limitations}
+
+\subsubsection{ESC response}
+
+The cyclic control needs the ESC to follow a command that changes by several hundred units within each revolution (about 19\,ms at 3200\,rpm), while standard ESCs are designed for slowly varying throttle. For larger cyclic amplitudes and higher rotor speeds, the ESC should accept commands at a higher rate (faster DShot) and sample the motor back-EMF at a higher rate, so that commutation stays synchronised during the fast torque changes. On the bench, amplitudes above about half of the main command made the rotor lose speed and the pitch response decrease, so the amplitude is limited to 0.45--0.6 times the main command.
+
+\subsubsection{Minimum command}
+
+The ESC treats commands below 48 as motor stop, so the lower half of the modulation is clipped when $A>u_b-48$. This happened at low rotor speed (at 1127\,rpm the demanded amplitude was 2.3 times the main command), which is why the cyclic is enabled only above 2000\,rpm and the amplitude limit follows $u_b$.
+
+\subsubsection{Sensors, logging and benches}
+
+\begin{itemize}
+\item The $\pm8$\,g accelerometer range was exceeded in hard landings, so peak loads were not recorded.
+\item The 100\,Hz SD log is slower than twice the rotor frequency, so the 53\,Hz once-per-revolution vibration appears folded at about 47\,Hz; faster logging is needed to study the hinge vibration.
+\item The cyclic depends entirely on the rotor encoder, and the tail rotor can push in one direction only.
+\item The pitch bench behaves like a pendulum with pivot friction and cannot show the gyroscopic roll--pitch coupling, so the bench gains were starting points that were refined in flight.
+\end{itemize}
+
+\subsection{Problems to Watch For}
+
+\subsubsection{Back-EMF, battery voltage and clipping of the cyclic}
+
+The ESC applies on average the fraction $D=(u-48)/1999$ of the battery voltage to the motor, and the spinning motor generates a back-EMF proportional to its speed:
+\begin{equation}
+I = \frac{D\,V_{bat} - \Omega/K_v}{R_m},\qquad \tau = K_t\,I
+\end{equation}
+with $K_v$ in rpm/V, $R_m$ the winding resistance and $K_t=60/(2\pi K_v)$\,N\,m/A. This sets three limits:
+\begin{itemize}
+\item \textbf{Maximum speed:} the speed cannot exceed $\Omega_{max}\approx K_v V_{bat}\approx330\times15\approx4950$\,rpm without load, and much less with the rotor fitted.
+\item \textbf{Headroom:} the modulation peak must stay below full command, $u_b+A\le2047$. The faster the rotor turns, the larger $u_b$ must be to overcome the back-EMF (about 1050 of 2047 in hover at 3200\,rpm) and the less room is left; near the top speed the upper half of the modulation is clipped and the cyclic moment becomes one-sided.
+\item \textbf{Battery discharge:} as a 4S battery drops from about 16.8\,V to 14\,V, the governor must raise $u_b$ (from $D\approx0.45$ to $D\approx0.54$ in hover) to hold the speed, so an amplitude that fitted at the start of a flight can clip at the end. The torque per unit of modulation is proportional to $V_{bat}$, so the control power also falls by about 15--20\,\%.
+\end{itemize}
+The throttle stick is therefore limited to a rotor speed well below $\Omega_{max}$. The battery voltage was not logged in this project; measuring it would allow the gains to be scaled and a warning to be given before the cyclic starts to clip.
+
+\subsubsection{Higher thrust from the hinge offset}
+
+The hinge has a finite length, so each blade starts at a distance $r_0$ from the shaft instead of at the centre. Every blade section therefore sits at a larger radius and moves faster ($U_T=\Omega r$), and since the lift grows with $U_T^2$, the thrust of a blade of length $L$ grows as
+\begin{equation}
+T \propto \Omega^2\int_{r_0}^{r_0+L} r^2\,dr = \frac{\Omega^2}{3}\left[(r_0+L)^3-r_0^3\right]
+\end{equation}
+The rotor therefore produces more thrust, and more torque, at a given speed than the same blades mounted at the centre: the hover speed is lower than estimated from the blades alone, and the tail rotor has to cancel a larger torque.
+
+\section{Conclusion and Future Work}
+
+This project demonstrated a single-rotor helicopter that flies \textbf{without a swashplate and without any servo actuator}. Roll and pitch control are obtained by modulating the torque of the main motor once per revolution, in step with the rotor angle measured by a magnetic encoder, and converting the resulting blade lead--lag motion into cyclic pitch with passive hinges skewed at 45$^\circ$. Thrust is controlled through rotor speed by a feed-forward and PI governor, and yaw by a tail rotor with a heading-hold cascade, rotor-speed feed-forward and gain scheduling.
+
+The work showed that removing the mechanical complexity of the swashplate moves it into sensing, timing and control. A 4\,kHz motor interrupt, rotor-synchronous filtering, amplitude limits that follow the throttle, dead-zone compensation and anti-windup were all needed for reliable operation. Equally important were the identification tools: phase sweeps, 1\,kHz excitation tests, a host GUI and MATLAB models of the stand and the yaw axis, which turned trial-and-error tuning into model-based design and explained each problem encountered (chatter, loss of authority, yaw oscillation).
+
+Possible future work includes:
+\begin{itemize}
+\item In-flight estimation of the modulation phase and of the gyroscopic roll--pitch coupling, using a small injected excitation.
+\item Gain and phase scheduling over rotor speed from identification at several speeds.
+\item Low-friction hinges to reduce the dead zone, and a centre-of-gravity adjustment to remove the hover trim.
+\item Higher-rate logging to study the vibration of the hinges and blades.
+\item Battery voltage and motor current measurement, to scale the gains as the battery discharges, to warn before the cyclic amplitude starts to clip, and to confirm the cause of the speed loss at large amplitudes.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{paulos2013}
+J.~Paulos and M.~Yim, ``An underactuated propeller for attitude control in micro air vehicles,'' in \textit{Proc. IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)}, 2013, pp. 1374--1379.
+
+\bibitem{paulos2015}
+J.~Paulos and M.~Yim, ``Flight performance of a swashplateless micro air vehicle,'' in \textit{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2015, pp. 5284--5289.
+
+\bibitem{leishman}
+J.~G.~Leishman, \textit{Principles of Helicopter Aerodynamics}, 2nd ed. Cambridge University Press, 2006.
+
+\bibitem{padfield}
+G.~D.~Padfield, \textit{Helicopter Flight Dynamics}, 2nd ed. Blackwell Publishing, 2007.
+
+\bibitem{mahony}
+R.~Mahony, T.~Hamel and J.-M.~Pflimlin, ``Nonlinear complementary filters on the special orthogonal group,'' \textit{IEEE Trans. Automatic Control}, vol. 53, no. 5, pp. 1203--1218, 2008.
+
+\end{thebibliography}
+
+\end{document}

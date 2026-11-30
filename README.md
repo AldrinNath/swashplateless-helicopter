@@ -1,0 +1,48 @@
+# Swashplateless Helicopter
+
+A single-rotor helicopter that flies **without a swashplate**: roll and pitch come from the main motor alone.
+
+Conventional helicopters get cyclic blade pitch from a swashplate driven by three or more servos. That makes the rotor head complex, fragile and hard to build at small scale. Here, the main motor's torque is **modulated once per revolution**, synchronised to the rotor angle read by a magnetic encoder. Two **passive hinges skewed at 45°** turn the resulting blade lead-lag motion into cyclic pitch. The whole vehicle hovers stably with just **two actuators**: the main motor and the tail motor.
+
+## How it works
+
+| Axis | Method |
+| --- | --- |
+| Roll / pitch | 1/rev torque modulation of the main motor, phase-locked to the AS5047P encoder angle, with angle and rate loops |
+| Collective (thrust) | Rotor speed, set by a feed-forward + PI RPM governor |
+| Yaw | Tail rotor, heading-hold cascade with rotor-speed feed-forward |
+| Altitude | Optical flow + time-of-flight sensors, EKF state estimate, altitude hold |
+
+**Flight controller:** Teensy 4.1
+- **4 kHz motor interrupt:** reads the encoder and generates the modulated DShot300 commands
+- **1 kHz control loop:** attitude (MPU6050, Mahony filter), yaw and governor
+- FlySky FS-iA10B receiver (PPM), SD-card CSV logging, RGB LED + buzzer status, power-on self-test
+- Safety: arming interlocks, RC-loss failsafe (level and spool down), GUI heartbeat, IMU-loss and overspeed cut-off
+
+## Repository layout
+
+| Folder / file | What's in it |
+| --- | --- |
+| [`heli_bringup/`](heli_bringup) | Main flight firmware (Arduino / Teensy 4.1) |
+| [`heli_gui/`](heli_gui) | Python ground-station GUI: live telemetry, tuning, parameters, SD logs, models |
+| [`matlab/`](matlab) | System identification and flight-log analysis (cyclic, yaw, hover RPM, thrust) |
+| [`report/`](report) | Project report (LaTeX) and the hover-efficiency study |
+| `as5047p_spi_test/`, `dshot_*_test/` | Bring-up tests for the encoder and the DShot ESC output |
+| `roll_phase_sweep/`, `modulation_response_test/` | Finding the modulation phase, rotor dead zone and usable amplitude |
+| `roll_closed_loop/`, `sine_follow_plot/` | First closed-loop roll tests on the test stand |
+| `rotor_gui.py`, `step_identify.py`, `rotor_sysid_design.m` | Test-stand GUI and step-response system identification |
+
+## Running the GUI
+
+```bash
+pip install numpy matplotlib pyserial
+python heli_gui/run_gui.py
+```
+
+Open `heli_bringup/heli_bringup.ino` in the Arduino IDE with Teensyduino to build the firmware. Type `help` in the serial monitor for the command list.
+
+> ⚠️ This drives real spinning rotors. Remove the blades for bench testing and keep clear when armed.
+
+## Credits
+
+Built by **Aldrin Nath** and **Nandan K**, guided by **Prof. L. Umanand**, Department of Electronic Systems Engineering, Indian Institute of Science (IISc), Bangalore. November 2026.
